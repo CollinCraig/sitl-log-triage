@@ -8,7 +8,7 @@ from triage import dflog, faults_v3, manifest, manifest_v3, sitl
 def test_version_3_plan_has_the_registered_sizes_and_weights():
     built = manifest_v3.build()
     sizes = {split: len(runs) for split, runs in built["splits"].items()}
-    assert sizes == {"pilot": 12, "dev": 36, "test": 54}
+    assert sizes == {"pilot": 12, "dev": 36, "test": 54, "test_ext": 54}
     for split, runs in built["splits"].items():
         faulted = [r["fault"]["class"] for r in runs if r["fault"]]
         assert len(runs) - len(faulted) == faults_v3.CLEAN[split]
@@ -17,6 +17,21 @@ def test_version_3_plan_has_the_registered_sizes_and_weights():
         assert all(count >= 1 for count in faults_v3.COUNTS[split].values())
     dev = faults_v3.COUNTS["dev"]
     assert dev["gps_glitch"] + dev["gps_loss"] + dev["compass"] > sum(dev.values()) / 2
+
+
+def test_the_reserve_block_continues_the_cell_order_and_has_its_own_seeds():
+    built = manifest_v3.build()["splits"]
+    assert not {r["seed"] for r in built["test"]} & {r["seed"] for r in built["test_ext"]}
+
+    def cells(split, fault_class):
+        return sorted((r["fault"]["variant"], r["fault"]["severity"]) for r in built[split]
+                      if r["fault"] and r["fault"]["class"] == fault_class)
+
+    # gps_loss has 5 cells in its plan and 5 test faults, so the reserve block starts again at the top.
+    assert cells("test", "gps_loss") == cells("test_ext", "gps_loss")
+    # battery_sag has 4 cells and 4 test faults; compass has 9 cells and 9 test faults.
+    both = cells("test", "compass") + cells("test_ext", "compass")
+    assert len(both) == 18 and len(set(both)) == 9
 
 
 def test_trivial_cells_are_thinned_but_present_in_dev():

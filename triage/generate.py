@@ -141,7 +141,7 @@ def main(argv=None):
     if args.data is None:
         args.data = REPO / "data" if args.manifest == "v2" else REPO / "data" / tag
     runs = [dict(run, manifest_version=version, manifest_tag=tag) for run in built["splits"][args.split]]
-    if args.split == "test" and not args.allow_test:
+    if args.split.startswith("test") and not args.allow_test:
         print("the test split is held out; pass --allow-test when the plan says it is time", file=sys.stderr)
         return 2
     if args.only:

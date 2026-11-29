@@ -20,7 +20,7 @@ SIM_Battery.cpp at commit fb773567). See FAULTS.md.
 from .faults import CLASSES, METRES_PER_DEG
 
 CALIBRATION_ROUND = 2
-FROZEN = False
+FROZEN = True   # frozen after calibration round 2 (pilot baseline macro F1 0.62)
 
 # (class, variant) -> {severity: magnitude}. Units are in the comment of each line.
 SEVERITY = {
@@ -67,6 +67,12 @@ COUNTS = {
     "test": {"gps_glitch": 10, "compass": 9, "gps_loss": 5, "baro": 6, "vibration": 5, "battery_sag": 4, "rc_loss": 3},
 }
 CLEAN = {"pilot": 2, "dev": 8, "test": 12}
+# A reserve block of the same size as test, with its own seeds, registered with the frozen manifest so
+# that doubling the test split never needs a change to a registered file. It continues the cell order
+# where test stops. Whether it is flown is written in EVAL-PLAN.md before any test run.
+COUNTS["test_ext"] = dict(COUNTS["test"])
+CLEAN["test_ext"] = CLEAN["test"]
+CELL_OFFSET = {"test_ext": COUNTS["test"]}
 
 RAMP_PROFILE = "triangle"   # the driver ramps the parameter up to the value and back within the duration
 STEP_PROFILE = "step"

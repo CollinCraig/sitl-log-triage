@@ -10,7 +10,7 @@ Registration and calibration:
     generator flies only its pilot split. A new round changes only the SEVERITY table, raises
     N and registers a new file. The plan, the seeds and the nuisance never change.
   - When FROZEN is true the tag is "v3" and the file is manifest/v3.json. The generator then
-    flies dev, and test only with --allow-test.
+    flies dev, and test or test_ext (a reserve block that doubles the test split) only with --allow-test.
   - The generator refuses a manifest file that is not committed, so each manifest is in the git
     history before any of its runs exists.
 
@@ -27,7 +27,7 @@ from .faults import CLASSES
 from .manifest import MASTER_SEED, dumps, load  # noqa: F401  (load is used by the generator)
 
 MANIFEST_VERSION = 3
-SPLITS = ("pilot", "dev", "test")
+SPLITS = ("pilot", "dev", "test", "test_ext")
 MANIFEST_DIR = Path(__file__).resolve().parent.parent / "manifest"
 
 
@@ -107,7 +107,8 @@ def build_split(split):
     for fault_class in CLASSES:
         cells = faults_v3.PLAN[fault_class]
         count = faults_v3.COUNTS[split][fault_class]
-        plan += [(fault_class, *cells[i % len(cells)]) for i in range(count)]
+        first = faults_v3.CELL_OFFSET.get(split, {}).get(fault_class, 0)
+        plan += [(fault_class, *cells[(first + i) % len(cells)]) for i in range(count)]
     random.Random(f"{MASTER_SEED}:v3:{split}:layout").shuffle(plan)
     return [build_run(split, i, cell) for i, cell in enumerate(plan)]
 
