@@ -20,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import dflog, manifest as manifest_mod, sitl
+from . import dflog, manifest as manifest_v2, manifest_v3, sitl
 
 REPO = Path(__file__).resolve().parent.parent
 LABEL_SCHEMA = "sitl-triage/label/v1"
@@ -39,18 +39,23 @@ def make_label(run, raw, record, provenance, log_id):
     fault = run["fault"]
     label = {
         "schema": LABEL_SCHEMA, "log_id": log_id, "run_id": run["run_id"], "split": run["split"],
-        "seed": run["seed"], "manifest_version": manifest_mod.MANIFEST_VERSION, "faults": [], "nuisance": run["nuisance"], "mission": run["mission"],
+        "seed": run["seed"], "manifest_version": run.get("manifest_version", 2),
+        "manifest_tag": run.get("manifest_tag", "v2"), "faults": [], "nuisance": run["nuisance"],
+        "mission": run["mission"],
         "flight": record, "provenance": provenance,
     }
     if fault:
-        onset, end = dflog.fault_times(raw, fault["params"])
+        # The first change of a fault parameter after arming and the last change back. For a step
+        # fault this is the same as dflog.fault_times, which labelled the version 2 data.
+        onset, end = dflog.change_times(raw, record["restore"], after_s=record["t_arm_s"])
         if onset is None:
             raise sitl.RunError("the log has no PARM record of the fault onset")
         if abs(onset - record["driver_onset_s"]) > 2.0:
             raise sitl.RunError(f"log onset {onset:.2f} s and driver onset {record['driver_onset_s']:.2f} s disagree")
         label["faults"].append({
             "fault_class": fault["class"], "variant": fault["variant"], "severity": fault["severity"],
-            "params": fault["params"], "onset_s": round(onset, 3),
+            "params": fault["params"], "profile": fault.get("profile", "step"), "detail": fault.get("detail"),
+            "magnitude": fault.get("magnitude"), "onset_s": round(onset, 3),
             "end_s": None if end is None else round(end, 3),
             "duration_s": None if end is None else round(end - onset, 3),
         })
@@ -78,6 +83,16 @@ def reblind(split_dir):
         print(f"reblinded {label['log_id']}: {label['blinding']}")
 
 
+def registered(manifest_path):
+    """True when the manifest file and the code that flies it are committed and unchanged."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=False)
+    relative = manifest_path.relative_to(REPO).as_posix()
+    tracked = git("ls-files", "--error-unmatch", relative).returncode == 0
+    dirty = git("status", "--porcelain", "--", relative, "triage").stdout.strip()
+    return tracked and not dirty
+
+
 def generate_run(run, split_dir, work_root, provenance, speedup):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     workdir = work_root / f"{run['run_id']}-{stamp}"
@@ -99,7 +114,9 @@ def generate_run(run, split_dir, work_root, provenance, speedup):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--split", required=True)
-    parser.add_argument("--data", type=Path, default=REPO / "data")
+    parser.add_argument("--manifest", choices=["v2", "v3"], default="v2",
+                        help="v3 uses the current version 3 manifest (a calibration round, or the frozen one)")
+    parser.add_argument("--data", type=Path, help="data root (default: <repo>/data for v2, <repo>/data/<tag> for v3)")
     parser.add_argument("--work", type=Path, default=Path.home() / "sitl-triage-work")
     parser.add_argument("--limit", type=int, help="generate at most N runs this call")
     parser.add_argument("--only", action="append", help="run id; repeat for several")
@@ -108,10 +125,22 @@ def main(argv=None):
     parser.add_argument("--allow-test", action="store_true", help="required to generate the held-out split")
     args = parser.parse_args(argv)
 
-    if manifest_mod.dumps(manifest_mod.build()) != manifest_mod.DEFAULT_PATH.read_text(encoding="utf-8"):
-        print("manifest/v2.json differs from the generator; refusing to run", file=sys.stderr)
+    if args.manifest == "v2":
+        manifest_path, built, tag, version = manifest_v2.DEFAULT_PATH, manifest_v2.build(), "v2", 2
+    else:
+        manifest_path, built, tag, version = manifest_v3.path(), manifest_v3.build(), manifest_v3.tag(), 3
+        if args.split not in manifest_v3.allowed_splits():
+            print(f"manifest {tag} is a calibration manifest: only its pilot split may be flown", file=sys.stderr)
+            return 2
+    if not manifest_path.exists() or manifest_v2.dumps(built) != manifest_path.read_text(encoding="utf-8"):
+        print(f"{manifest_path.name} is missing or differs from the generator; refusing to run", file=sys.stderr)
         return 2
-    runs = manifest_mod.load()["splits"][args.split]
+    if args.manifest == "v3" and not args.reblind and not registered(manifest_path):
+        print(f"{manifest_path.name} or triage/ has changes that are not committed; register first", file=sys.stderr)
+        return 2
+    if args.data is None:
+        args.data = REPO / "data" if args.manifest == "v2" else REPO / "data" / tag
+    runs = [dict(run, manifest_version=version, manifest_tag=tag) for run in built["splits"][args.split]]
     if args.split == "test" and not args.allow_test:
         print("the test split is held out; pass --allow-test when the plan says it is time", file=sys.stderr)
         return 2

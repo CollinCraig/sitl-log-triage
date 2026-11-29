@@ -229,6 +229,31 @@ class Vehicle:
             north, east, -alt, 0, 0, 0, 0, 0, 0, 0, 0)
 
 
+RAMP_STEP_S = 0.2  # one parameter change for each GPS fix (5 Hz)
+
+
+def fault_events(fault, onset, restore):
+    """Return [(boot time, {parameter: value})] for one fault. The last event puts every parameter back.
+
+    profile "step" (or none): the fault values at the onset, the earlier values at the end.
+    profile "triangle": the parameters ramp from the earlier values to the fault values at half of
+    the duration and back, in small steps, so the fault has no sharp edge.
+    """
+    duration = fault["duration_s"]
+    if fault.get("profile", "step") == "step":
+        return [(onset, dict(fault["params"])), (onset + duration, dict(restore))]
+    if fault["profile"] != "triangle":
+        raise RunError(f"unknown fault profile {fault['profile']}")
+    steps = max(2, 2 * int(round(duration / RAMP_STEP_S / 2)))
+    events = []
+    for k in range(1, steps + 1):
+        share = 1.0 - abs(2.0 * k / steps - 1.0)  # rises to 1 at the middle step, 0 at the last step
+        values = {name: round(restore[name] + share * (peak - restore[name]), 9)
+                  for name, peak in fault["params"].items()}
+        events.append((onset + (k - 1) * duration / steps, dict(restore) if k == steps else values))
+    return events
+
+
 def fly(run, workdir, provenance, speedup=1, log=print):
     """Fly the manifest entry `run`. Return (path of the raw .BIN, flight record dict)."""
     mission, fault = run["mission"], run["fault"]
@@ -245,6 +270,7 @@ def fly(run, workdir, provenance, speedup=1, log=print):
         if speedup != 1:
             v.set_param("SIM_SPEEDUP", speedup)
         restore = {name: v.get_param(name) for name in (fault["params"] if fault else {})}
+        record["restore"] = restore
 
         # Arm in GUIDED as soon as the pre-arm checks (EKF, GPS) allow it.
         deadline = v.boot_s + 120
@@ -264,24 +290,24 @@ def fly(run, workdir, provenance, speedup=1, log=print):
         corners = [(side, 0), (side, side), (0, side), (0, 0)]
         events = [(t_arm + 12 + i * mission["leg_s"], "leg", i) for i in range(20)]
         if fault:
-            onset = t_arm + fault["onset_after_arm_s"]
-            events += [(onset, "fault_on", None), (onset + fault["duration_s"], "fault_off", None)]
+            changes = fault_events(fault, t_arm + fault["onset_after_arm_s"], restore)
+            events += [(when, "fault", (i, values)) for i, (when, values) in enumerate(changes)]
         t_land = t_arm + mission["flight_s"]
-        events = sorted(e for e in events if e[0] < t_land)
+        events = sorted((e for e in events if e[0] < t_land), key=lambda e: e[0])
 
         for when, kind, arg in events:
             v.wait_until(when)
             if kind == "leg":
                 north, east = corners[arg % 4]
                 v.goto_local(north, east, mission["alt_m"])
-            elif kind == "fault_on":
-                record["driver_onset_s"] = round(v.boot_s, 3)
-                for name, value in fault["params"].items():
-                    v.set_param(name, value)
-                log(f"  fault on at {v.boot_s:.1f} s")
-            elif kind == "fault_off":
-                record["driver_end_s"] = round(v.boot_s, 3)
-                for name, value in restore.items():
+            elif kind == "fault":
+                index, values = arg
+                if index == 0:
+                    record["driver_onset_s"] = round(v.boot_s, 3)
+                    log(f"  fault on at {v.boot_s:.1f} s")
+                if index == len(changes) - 1:
+                    record["driver_end_s"] = round(v.boot_s, 3)
+                for name, value in values.items():
                     v.set_param(name, value)
         v.wait_until(t_land)
         record["mode_before_land"] = v.mode

@@ -15,6 +15,7 @@ baseline. Read `FAULTS.md` for the simulator parameters of each fault.
 |---|---|
 | `manifest/v2.json` | The registered plan: every run of every split with its seed, fault, wind and mission. `v1.json` is the first plan, kept for the record (see `EVAL-PLAN.md`). |
 | `triage/faults.py`, `triage/manifest.py` | The fault catalogue and the code that builds the manifest from one master seed. |
+| `triage/faults_v3.py`, `triage/manifest_v3.py`, `manifest/v3*.json` | Version 3, the harder dataset: weaker, gradual and partial faults, GPS and battery noise. `v3-calN.json` are the calibration rounds, `v3.json` is the frozen plan. See `EVAL-PLAN.md`. |
 | `triage/sitl.py`, `triage/generate.py` | Fly a run in SITL, inject the fault, write the raw log, the blinded log and the label. |
 | `triage/dflog.py` | Byte-level log tools: read the fault times from the raw log, write the blinded copy. |
 | `triage/schema.py` | The fixed prediction format every tool writes. |
@@ -48,6 +49,14 @@ On StarkPC run the same command through the job gate, from Git Bash:
 ```
 MSYS_NO_PATHCONV=1 python 'D:\studio\bin\job_gate.py' run --kind cpu --class P3 --max-minutes 120 \
   --owner sitl-triage --wait -- wsl.exe -d Ubuntu-22.04 -- bash /mnt/c/sitl-log-triage/scripts/gen-dataset.sh pilot
+```
+
+Version 3 uses its own script. It flies each run in a private network namespace and refuses to start when the
+manifest or `triage/` is not committed. Data goes to `data/<tag>/<split>`, where the tag is `v3-calN` or `v3`:
+
+```
+scripts/gen-dataset-v3.sh pilot
+scripts/run-eval.sh pilot baseline v3-cal1     # third argument: the tag
 ```
 
 Run the baseline on a split and score it:

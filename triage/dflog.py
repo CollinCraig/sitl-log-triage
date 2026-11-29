@@ -86,6 +86,30 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
     return bytes(out), dropped
 
 
+def change_times(data, baseline, after_s=0.0, tolerance=1e-5):
+    """Find when any fault parameter left its earlier value and when the last one came back.
+
+    baseline: {name: value before the fault}. Only PARM records later than after_s count (the
+    log also lists every parameter once when logging starts). Returns (onset_s, end_s or None):
+    the onset is the first record that sets a fault parameter to a value other than its baseline;
+    the end is the last record that sets one back to its baseline, and is None while any fault
+    parameter is still away from its baseline at the end of the log. Works for a step and for a ramp.
+    """
+    onset = end = None
+    away = set()
+    for _pos, _len, time_s, name, value in parm_records(data):
+        if name not in baseline or time_s <= after_s:
+            continue
+        if abs(value - baseline[name]) > tolerance * abs(baseline[name]) + 1e-12:
+            away.add(name)
+            if onset is None:
+                onset = time_s
+        elif onset is not None and name in away:
+            away.discard(name)
+            end = time_s
+    return onset, (end if not away else None)
+
+
 def fault_times(data, params, tolerance=1e-5):
     """Find when the fault parameters took their fault values and when they left them.
 

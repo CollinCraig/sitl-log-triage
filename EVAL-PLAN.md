@@ -149,6 +149,50 @@ Do not generate the test split of manifest version 2 for the agent comparison. F
 
 Manifest version 2 stays useful as a regression set: any tool should find these faults.
 
+## Version 3: the harder dataset (registered 2026-11-29)
+
+Option 1 above was taken. These are decisions made for Collin as defaults. He can override any of them.
+
+1. **Harder faults.** Manifest version 3 adds severities under the baseline's thresholds, gradual faults (slow GPS
+   drift, a pack that sags under load, slow barometer drift), partial faults (one compass of three, one barometer of
+   two, one IMU of two), and GPS and battery noise in every run. `FAULTS.md` has the table. The target is a baseline
+   macro F1 of 0.5 to 0.7 on the version 3 pilot split.
+2. **Weights.** GPS and compass faults get the most runs and the finest steps: 16 of the 28 dev faults. The trivially
+   found cells (GPS switched off, battery step) are thinned to one dev run each and not dropped.
+3. **Sizes.** 12 / 36 / 54 as before. Whether to double the test split is decided after calibration and written
+   here before any test run.
+4. **Speed-up.** One matched pair (same seed, same fault) is flown at speed-up 1 and 4 and compared.
+5. **The repository stays local.**
+6. **The bar is unchanged** (the four conditions above). It is frozen before any test score.
+7. **The agent sandbox stays open.** A short proposal is written. Nothing is built.
+
+Rules for version 3:
+
+- **The baseline is not retuned.** `triage/baseline.py` stays at version 1 with the thresholds frozen at commit
+  `b7c72b0`. It is the comparator. It was built on the easy data and that is part of what is measured.
+- **Register before flying.** The generator refuses a version 3 manifest that is not committed, and refuses to run
+  when `triage/` has uncommitted changes.
+- **Calibration.** A calibration manifest (`manifest/v3-calN.json`) allows only its pilot split. Between rounds only
+  the magnitudes in `faults_v3.SEVERITY` may change. Seeds, the plan of cells, onsets, durations, sensors, signs and
+  nuisance stay the same. At most three rounds. If the pilot score is not in 0.5 to 0.7 after three rounds, stop and
+  report.
+- **Freeze.** After calibration, `manifest/v3.json` is registered with `FROZEN = True`. Then the dev split is
+  generated and each reference tool is scored on it once. Nothing changes after that score.
+- **Test is not generated.** `--allow-test` stays unused until the agent tool is frozen.
+- **Network.** Every version 3 run flies in a private network namespace with its own loopback. Port 14550 is never
+  used.
+
+What the pilot score can and cannot say: the pilot has 10 faults in seven classes, so five classes have one fault
+and a class F1 of 0 or 1. The pilot macro F1 moves in coarse steps. It is a rough dial for the calibration, not a
+measurement. The dev score is the first measurement.
+
+Before registration, a mechanism probe flew 14 ad hoc runs (10 landed, 4 did not arm) to check that each new
+simulator parameter is accepted and does what the source code says. The probe used seeds outside the manifest and the
+strongest severity of each new mechanism. No tool was run on the probe logs. It found that the first choice of GPS
+byte-loss noise (up to 0.5 %) blocked arming, so the registered noise is at most 0.06 %. It also set the first
+byte-loss fault levels: 70 % was a total loss, so the levels became 0.3 % to 1.5 %. The probe logs are in
+`data/_probe-v3`.
+
 ## Limits of this design
 
 - **Small numbers.** Six test faults for each class gives a wide interval: 6 hits of 6 still has a 95 % interval of
