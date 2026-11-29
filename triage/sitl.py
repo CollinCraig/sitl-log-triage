@@ -2,14 +2,18 @@
 
 SITL is started through `scripts/sitl-up` of precision-landing-lab (pinned Copter 4.7.2
 source commit, loopback-only MAVLink, no MAVProxy). That repository is a dependency,
-not a copy: set PLL_DIR to a checkout at PLL_COMMIT.
+not a copy: set PLL_DIR to a checkout at PLL_COMMIT. The pinned command comes from
+`sitl-up --print`; only the SERIAL0 port differs (see class Sitl).
 
 All times are autopilot boot time in seconds (MAVLink time_boot_ms), the same clock as
 TimeUS in the DataFlash log.
 """
+import fcntl
 import hashlib
 import os
+import shlex
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -20,7 +24,6 @@ from pymavlink import mavutil
 PLL_COMMIT = "a206125b9f09b66d536fde887cad7e8ab346e018"
 PLL_DIR = Path(os.environ.get("PLL_DIR", Path.home() / "sitl-triage-deps" / "precision-landing-lab"))
 SITL_SRC = Path(os.environ.get("SITL_SRC_DIR", Path.home() / "src" / "ardupilot"))
-ENDPOINT = "udpin:127.0.0.1:14550"
 GUIDED, LAND = 4, 9
 FORCE_DISARM = 21196
 
@@ -63,19 +66,53 @@ def wall_power_online():
 
 
 class Sitl:
-    """One arducopter process started by sitl-up. Stops only the process it started."""
+    """One arducopter process on a private loopback port. Stops only the process it started.
+
+    `sitl-up` always sends SERIAL0 to 127.0.0.1:14550, the port every precision-landing-lab run
+    uses. Two simulators on that port cross-talk (it happened once: see the README). So this class
+    asks `sitl-up --print` for the pinned command, which runs all the pin checks, and changes only
+    the SERIAL0 port to one that it first proves is unused.
+    """
+    PORTS = range(14650, 14700)
 
     def __init__(self, workdir, bin_sha256):
         self.workdir = Path(workdir)
         self.workdir.mkdir(parents=True, exist_ok=False)
+        self.lock = open(Path.home() / ".cache" / "sitl-triage.lock", "w")
+        try:
+            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise RunError("another sitl-log-triage simulator is running (lock held)") from None
+        self.port = self._free_port()
         env = dict(os.environ, SITL_WORKDIR=str(self.workdir), SITL_SRC_DIR=str(SITL_SRC),
-                   SITL_LOCK_FILE=str(Path.home() / ".cache" / "sitl-triage.lock"),
                    # The WSL build has its own hash; sitl-up still checks the source commit and copter.parm.
                    SITL_BIN_SHA256=bin_sha256)
+        printed = subprocess.run([str(PLL_DIR / "scripts" / "sitl-up"), "--print"], env=env, capture_output=True,
+                                 text=True, check=False)
+        lines = printed.stdout.strip().splitlines()
+        if printed.returncode != 0 or len(lines) != 2 or not lines[0].startswith("cd "):
+            raise RunError(f"sitl-up --print failed: {printed.stderr.strip() or printed.stdout.strip()}")
+        command = shlex.split(lines[1])
+        shared = "udpclient:127.0.0.1:14550"
+        if command.count(shared) != 1 or command[command.index(shared) - 1] != "--serial0":
+            raise RunError("sitl-up --print no longer has the expected --serial0 argument")
+        command[command.index(shared)] = f"udpclient:127.0.0.1:{self.port}"
+        self.command = command
         self.console = open(self.workdir / "sitl-console.log", "wb")
-        # sitl-up ends with `exec arducopter`, so this PID is the simulator itself.
-        self.process = subprocess.Popen([str(PLL_DIR / "scripts" / "sitl-up")], env=env, stdin=subprocess.DEVNULL,
-                                        stdout=self.console, stderr=subprocess.STDOUT, start_new_session=True)
+        self.process = subprocess.Popen(command, cwd=self.workdir, stdin=subprocess.DEVNULL, stdout=self.console,
+                                        stderr=subprocess.STDOUT, start_new_session=True)
+
+    def _free_port(self):
+        for port in self.PORTS:
+            probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                probe.bind(("127.0.0.1", port))  # no SO_REUSEADDR: fails if anything holds the port
+                return port
+            except OSError:
+                continue
+            finally:
+                probe.close()
+        raise RunError("no free loopback UDP port for SITL")
 
     def stop(self):
         if self.process.poll() is None:
@@ -86,6 +123,7 @@ class Sitl:
                 self.process.kill()
                 self.process.wait()
         self.console.close()
+        self.lock.close()
 
     def log_file(self):
         logs = sorted((self.workdir / "logs").glob("*.BIN"))
@@ -98,7 +136,8 @@ class Vehicle:
     def __init__(self, sitl, stall_s=30.0):
         self.sitl = sitl
         self.stall_s = stall_s
-        self.link = mavutil.mavlink_connection(ENDPOINT, source_system=255, source_component=190)
+        self.link = mavutil.mavlink_connection(f"udpin:127.0.0.1:{sitl.port}", source_system=255, source_component=190)
+        self.peer = None
         self.boot_s = 0.0
         self.armed = False
         self.mode = None
@@ -121,6 +160,11 @@ class Vehicle:
                 raise RunError(f"no MAVLink for {self.stall_s:g} s")
             return None
         self.last_rx = time.monotonic()
+        peer = getattr(self.link, "last_address", None)
+        if self.peer is None:
+            self.peer = peer
+        elif peer != self.peer:
+            raise RunError(f"a second MAVLink peer appeared on the private port: {peer} after {self.peer}")
         kind = msg.get_type()
         boot_ms = getattr(msg, "time_boot_ms", None)
         if boot_ms is not None and kind != "BAD_DATA":
@@ -195,8 +239,9 @@ def fly(run, workdir, provenance, speedup=1, log=print):
         v.start()
         for name, value in run["nuisance"].items():
             v.set_param(name, value)
-        v.set_param("WPNAV_SPEED", mission["speed_cms"])
-        v.set_param("LAND_SPEED", 100)
+        # Copter 4.7 names, in m/s (earlier releases: WPNAV_SPEED and LAND_SPEED in cm/s).
+        v.set_param("WP_SPD", mission["speed_cms"] / 100.0)
+        v.set_param("LAND_SPD_MS", 1.0)
         if speedup != 1:
             v.set_param("SIM_SPEEDUP", speedup)
         restore = {name: v.get_param(name) for name in (fault["params"] if fault else {})}
