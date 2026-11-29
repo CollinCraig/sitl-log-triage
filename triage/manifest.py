@@ -2,10 +2,13 @@
 
 The manifest fixes, before any scorer exists, every run of every split: its
 seed, its fault (class, variant, severity, SIM_ parameters, onset, duration),
-its nuisance conditions (wind) and its mission shape. `manifest/v1.json` is the
-committed output; `python3 -m triage.manifest --check` proves it is reproducible.
+its nuisance conditions (wind, barometer noise) and its mission shape. `manifest/v2.json`
+is the committed output; `python3 -m triage.manifest --check` proves it is reproducible.
 
-Usage: python3 -m triage.manifest [--check] [--out manifest/v1.json]
+Version 2 differs from version 1 (kept as manifest/v1.json, flown once as a shakedown) only by the
+barometer noise in every run. Seeds, faults, wind and missions are the same. See EVAL-PLAN.md.
+
+Usage: python3 -m triage.manifest [--check] [--out manifest/v2.json]
 """
 import argparse
 import hashlib
@@ -16,7 +19,7 @@ from pathlib import Path
 
 from .faults import CLASSES, FAULTS, SEVERITIES
 
-MANIFEST_VERSION = 1
+MANIFEST_VERSION = 2
 MASTER_SEED = 20261129
 # split: (clean runs, faulted runs per class, extra faulted runs)
 SPLITS = {
@@ -24,7 +27,7 @@ SPLITS = {
     "dev": (8, 4, 0),     # 36 runs. For iterating on a triage tool.
     "test": (12, 6, 0),   # 54 runs. Held out. Scored once, at the end, for every tool.
 }
-DEFAULT_PATH = Path(__file__).resolve().parent.parent / "manifest" / "v1.json"
+DEFAULT_PATH = Path(__file__).resolve().parent.parent / "manifest" / "v2.json"
 
 
 def run_seed(split, index):
@@ -44,6 +47,10 @@ def build_run(split, index, fault_class, severity):
             "SIM_WIND_SPD": round(rng.uniform(0.0, 7.0), 1),
             "SIM_WIND_DIR": rng.randrange(0, 360, 15),
             "SIM_WIND_TURB": round(rng.uniform(0.0, 1.5), 1),
+            # SITL's own default barometer noise. The autotest defaults file sets it to 0, which makes a
+            # frozen barometer in level flight identical to a healthy one (seen in the version 1 pilot runs).
+            "SIM_BARO_RND": 0.2,
+            "SIM_BAR2_RND": 0.2,
         },
         "mission": {
             "alt_m": rng.choice([10, 15, 20]),

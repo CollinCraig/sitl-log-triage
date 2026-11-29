@@ -39,7 +39,7 @@ def make_label(run, raw, record, provenance, log_id):
     fault = run["fault"]
     label = {
         "schema": LABEL_SCHEMA, "log_id": log_id, "run_id": run["run_id"], "split": run["split"],
-        "seed": run["seed"], "faults": [], "nuisance": run["nuisance"], "mission": run["mission"],
+        "seed": run["seed"], "manifest_version": manifest_mod.MANIFEST_VERSION, "faults": [], "nuisance": run["nuisance"], "mission": run["mission"],
         "flight": record, "provenance": provenance,
     }
     if fault:
@@ -57,6 +57,27 @@ def make_label(run, raw, record, provenance, log_id):
     return label
 
 
+def blind_checked(raw):
+    blinded, dropped = dflog.blind(raw)
+    if b"SIM_" in blinded:
+        raise sitl.RunError("the blinded log still contains the text SIM_")
+    leaked = sorted({name for _p, _k, _l, name in dflog.records(blinded) if dflog.is_truth_type(name)})
+    if leaked:
+        raise sitl.RunError(f"the blinded log still contains simulator-truth records: {leaked}")
+    return blinded, {"dropped": dropped, "raw_bytes": len(raw), "blind_bytes": len(blinded)}
+
+
+def reblind(split_dir):
+    """Rewrite every blinded log of a split from its raw log (after a change to the blinding rules)."""
+    for label_path in sorted((split_dir / "labels").glob("*.json")):
+        label = json.loads(label_path.read_text(encoding="utf-8"))
+        raw = (split_dir / "raw" / f"{label['run_id']}.BIN").read_bytes()
+        blinded, label["blinding"] = blind_checked(raw)
+        (split_dir / "blind" / f"{label['log_id']}.BIN").write_bytes(blinded)
+        label_path.write_text(json.dumps(label, indent=1) + "\n", encoding="utf-8")
+        print(f"reblinded {label['log_id']}: {label['blinding']}")
+
+
 def generate_run(run, split_dir, work_root, provenance, speedup):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     workdir = work_root / f"{run['run_id']}-{stamp}"
@@ -66,10 +87,7 @@ def generate_run(run, split_dir, work_root, provenance, speedup):
     raw = raw_path.read_bytes()
     log_id = secrets.token_hex(6)  # opaque: carries no information about the run
     label = make_label(run, raw, record, provenance, log_id)
-    blinded, dropped = dflog.blind(raw)
-    if b"SIM_" in blinded:
-        raise sitl.RunError("the blinded log still contains the text SIM_")
-    label["blinding"] = {"dropped_parm_records": dropped, "raw_bytes": len(raw), "blind_bytes": len(blinded)}
+    blinded, label["blinding"] = blind_checked(raw)
     for sub in ("raw", "blind", "labels"):
         (split_dir / sub).mkdir(parents=True, exist_ok=True)
     shutil.copyfile(raw_path, split_dir / "raw" / f"{run['run_id']}.BIN")
@@ -86,11 +104,12 @@ def main(argv=None):
     parser.add_argument("--limit", type=int, help="generate at most N runs this call")
     parser.add_argument("--only", action="append", help="run id; repeat for several")
     parser.add_argument("--speedup", type=int, default=1)
+    parser.add_argument("--reblind", action="store_true", help="only rewrite the blinded logs from the raw logs")
     parser.add_argument("--allow-test", action="store_true", help="required to generate the held-out split")
     args = parser.parse_args(argv)
 
     if manifest_mod.dumps(manifest_mod.build()) != manifest_mod.DEFAULT_PATH.read_text(encoding="utf-8"):
-        print("manifest/v1.json differs from the generator; refusing to run", file=sys.stderr)
+        print("manifest/v2.json differs from the generator; refusing to run", file=sys.stderr)
         return 2
     runs = manifest_mod.load()["splits"][args.split]
     if args.split == "test" and not args.allow_test:
@@ -98,6 +117,9 @@ def main(argv=None):
         return 2
     if args.only:
         runs = [r for r in runs if r["run_id"] in args.only]
+    if args.reblind:
+        reblind(args.data / args.split)
+        return 0
     provenance = sitl.check_dependencies()
     provenance["generator_commit"] = subprocess.run(
         ["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()

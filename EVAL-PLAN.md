@@ -1,0 +1,143 @@
+# Evaluation plan
+
+## The question
+
+A flight log comes in after a flight that had a problem, or had none. Can a triage tool say **which fault happened and
+when**? And is an agent-assisted tool (a language model that reads the log with tools) better at this than a short list
+of fixed rules, by enough to pay for its cost?
+
+"Better" here means measured on logs that neither tool has seen, with ground truth that neither tool can read.
+
+## The dataset
+
+- **Source.** ArduPilot Copter 4.7.2 SITL, a quadcopter at the CMAC test site. Each run is a short scripted flight:
+  arm in GUIDED, take off, fly a square, land. About 60 s to 95 s in the air.
+- **Faults.** A faulted run has exactly one fault from seven classes: `gps_loss`, `gps_glitch`, `baro`, `compass`,
+  `vibration`, `battery_sag`, `rc_loss`. Each fault has a severity from 1 to 3, an onset and a duration. `FAULTS.md`
+  gives the simulator parameters for each.
+- **Clean runs.** Some runs have no fault. They measure false alarms.
+- **Nuisance.** Every run, clean or not, has wind and turbulence from its seed, and its own altitude, speed and square
+  size. A tool cannot treat "something unusual" as a fault.
+- **Labels.** One file for each log: fault class, variant, severity, onset time, end time, seed. The times come from the
+  raw log itself (see `FAULTS.md`). All times are seconds since autopilot boot.
+- **Seeds.** `manifest/v2.json` lists every run of every split with its seed and its fault. It is built from one
+  master seed by `triage/manifest.py`. It was committed before any scorer existed. The git history shows the order.
+  The generator refuses to run when the manifest file differs from what the code builds.
+- **Not reproducible bit for bit.** A seed fixes the plan of a run, not the physics. Two flights of the same run differ
+  slightly.
+
+## The splits
+
+| Split | Runs | Clean | Faulted | Use |
+|---|---|---|---|---|
+| `pilot` | 12 | 2 | 10 | The baseline rules were written with these logs and their labels open. Results on this split are in-sample for the baseline. They prove the pipeline works. They are not evidence of quality. |
+| `dev` | 36 | 8 | 28 (4 for each class) | For work on any tool. A tool builder may look at these labels. |
+| `test` | 54 | 12 | 42 (6 for each class) | Held out. See the rules below. |
+
+Rules for the test split:
+
+1. The generator refuses the test split without `--allow-test`.
+2. Before the test split is generated, each tool is frozen: one commit for the baseline, one fixed version, prompt and
+   model for the agent tool. Write both down.
+3. Each frozen tool gets one scored run on the test split. No tool is changed after its test score is seen. If a tool
+   must change, generate a new split from a new master seed and report both results.
+4. Nobody tunes on test labels. The failure report of a test run contains ground truth and goes to people only.
+
+## What a tool receives, and what it must never see
+
+A tool receives a directory of blinded logs (`data/<split>/blind/*.BIN`), the list of fault classes, and the
+prediction format (`triage/schema.py`). It writes one JSON line for each log.
+
+A tool must never see:
+
+- `data/<split>/labels/` (the ground truth) and `data/<split>/raw/` (logs that still contain the fault injection),
+- `manifest/v2.json` and `triage/manifest.py`, which list every planned fault with its timing,
+- any metrics or failure report of the split it is scored on,
+- this repository's `reports/` directory.
+
+How the leakage is controlled:
+
+- **Blinding.** The blinded log has no `SIM_*` parameter records and no simulator-truth records. The generator checks
+  this for each log.
+- **Opaque names.** A blinded log is named by a random id. The id has no link to the run number, the seed or the fault.
+- **Sandbox.** An agent tool runs in a working directory that holds only a copy of the blinded logs. It must have no
+  read access to this repository's `data/`, `manifest/` and `reports/`. This is the one control that the repository
+  cannot enforce. The person who runs the agent must set it up and state how in the result.
+- **Prompt.** The prompt of an agent tool may contain the class list and the output format. It must not contain the
+  number of faulted runs, the onset range, the duration range, or any example from the scored split.
+- **Scoring is separate.** `triage.evaluate` is the only code that reads labels. A tool never calls it.
+
+Leaks that remain, and that apply to every tool in the same way:
+
+- Every log is a simulator log of the same vehicle. A tool can tell that from the log.
+- In this dataset a fault always starts 20 s to 38 s after arming and lasts 8 s to 15 s. A tool built on the dev split
+  can learn that. The baseline does not use it. An agent tool should not be told it.
+- Each faulted log has exactly one fault. No tool should rely on that.
+
+## The metrics
+
+A prediction is a **hit** when the class is right and the predicted onset lies between 2 s before the true onset and
+5 s after the true end. One fault takes at most one prediction. Every other prediction is a **false alarm**. A fault
+with no hit is a **miss**.
+
+Reported for each fault class and for all classes together:
+
+- hits, misses, false alarms, precision, recall, F1, and a 95 % interval for recall,
+- macro F1 (the mean of the per-class F1 values), which is the headline number,
+- onset-time error for the hits: median absolute error, mean signed error, largest error,
+- clean runs with any prediction, and false alarms on clean runs for each flight minute,
+- faults that were flagged in the right time window with the wrong class (the confusion list),
+- cost for each log: wall time, and for an agent tool the input tokens, output tokens and money,
+- a failure report: the worst misses and the false alarms, each with a table of the log's signals around that time.
+
+## When does an agent-assisted tool beat the baseline?
+
+All four conditions must hold on the test split, with both tools frozen first:
+
+1. **Better at the main job.** Macro F1 is higher by at least 0.10, and a paired bootstrap over logs (10 000 resamples)
+   gives a 95 % interval for the difference that does not include zero.
+2. **No more false alarms.** The number of clean runs with any prediction is not higher than the baseline's.
+3. **Timing not worse.** The median absolute onset error is at most 2 s larger than the baseline's.
+4. **Cost stated.** Wall time and money for each log are reported next to the result. There is no pass mark for cost.
+   Collin decides whether the gain is worth the price.
+
+If only some conditions hold, the honest result is "no clear win", with the table.
+
+`python3 -m triage.compare` computes condition 1 to 3 from two prediction files on the same split.
+
+## Order of work
+
+1. Register the manifest. Done.
+2. Generate `pilot`. Write the baseline rules with the pilot labels open. Done.
+3. Freeze the baseline. Generate `dev`. Score the baseline once on `dev`: the first numbers that are not in-sample.
+4. Build the agent tool on `dev`.
+5. Freeze both tools. Generate `test` with `--allow-test`. Score both once. Apply the four conditions.
+
+## Limits of this design
+
+- **Small numbers.** Six test faults for each class gives a wide interval: 6 hits of 6 still has a 95 % interval of
+  about 0.61 to 1.00. Per-class results are a rough guide. Only the overall numbers carry weight. A larger test split
+  is the direct fix.
+- **Simulator faults are clean.** Each fault is a sharp step on an otherwise quiet sensor. The default barometer noise
+  is zero. Real faults are slower, noisier and often partial. A rule that works here can fail on real logs, and the
+  gap between the tools can change.
+- **One vehicle, one flight shape, one fault at a time.** No fault combinations, no faults before take-off, no long
+  missions.
+- **Some faults leave almost no trace.** A frozen barometer in level flight and a small compass offset change the log
+  very little. A miss there may be the right answer to "is there evidence in this log?".
+- **The autopilot reports some faults itself.** RC loss appears in the log as a failsafe message. Finding it is
+  reading, not triage.
+
+## Ideas that would make the evaluation stronger
+
+- **Add an "autopilot said so" baseline** that reads only the autopilot's own error and failsafe records. It shows
+  how much of the task the flight controller already solves, and what is left for any triage tool.
+- **Give the agent the baseline's output** as one of its tools, and also run it without. This separates "the agent
+  reasons better" from "the agent has better detectors".
+- **Add realistic sensor noise** (for example `SIM_BARO_RND 0.2`) to all runs of a new manifest version.
+- **Add hard negatives**: clean runs with aggressive manoeuvres, a hard landing, or a mode change by the pilot.
+- **Add gradual and partial faults**: a slow GPS drift, one compass of three, a fault that starts before take-off.
+- **Add a small set of real logs** with known causes as a qualitative check. They cannot be scored the same way, but
+  they show whether the ranking of the tools holds outside the simulator.
+- **Report recall by severity.** With more runs for each severity this gives a detection threshold for each tool,
+  which is more useful than one recall number.

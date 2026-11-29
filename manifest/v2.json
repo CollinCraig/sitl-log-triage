@@ -1,0 +1,2873 @@
+{
+ "classes": [
+  "gps_loss",
+  "gps_glitch",
+  "baro",
+  "compass",
+  "vibration",
+  "battery_sag",
+  "rc_loss"
+ ],
+ "manifest_version": 2,
+ "master_seed": 20261129,
+ "splits": {
+  "dev": [
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 14.1,
+     "onset_after_arm_s": 32.5,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": -0.000538987
+     },
+     "severity": 3,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 4.9,
+     "SIM_WIND_TURB": 1.2
+    },
+    "run_id": "dev-000",
+    "seed": 1211710875,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 14.0,
+     "onset_after_arm_s": 23.1,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 1,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 300,
+     "SIM_WIND_SPD": 3.0,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "dev-001",
+    "seed": 3995929664,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 13.8,
+     "onset_after_arm_s": 32.5,
+     "params": {
+      "SIM_MAG1_OFS_Y": -200,
+      "SIM_MAG2_OFS_Y": -200,
+      "SIM_MAG3_OFS_Y": -200
+     },
+     "severity": 2,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 3.0,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "dev-002",
+    "seed": 926719351,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 285,
+     "SIM_WIND_SPD": 0.1,
+     "SIM_WIND_TURB": 1.0
+    },
+    "run_id": "dev-003",
+    "seed": 2406289801,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 225,
+     "SIM_WIND_SPD": 1.8,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "dev-004",
+    "seed": 1500229338,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 4.8,
+     "SIM_WIND_TURB": 0.4
+    },
+    "run_id": "dev-005",
+    "seed": 2389217247,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 10.7,
+     "onset_after_arm_s": 37.7,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 1,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 15,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "dev-006",
+    "seed": 2838048612,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 345,
+     "SIM_WIND_SPD": 2.0,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "dev-007",
+    "seed": 3208245136,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 12.6,
+     "onset_after_arm_s": 25.6,
+     "params": {
+      "SIM_ACC1_RND": 9.0,
+      "SIM_ACC2_RND": 9.0,
+      "SIM_ACC3_RND": 9.0,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 3,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 210,
+     "SIM_WIND_SPD": 3.3,
+     "SIM_WIND_TURB": 0.0
+    },
+    "run_id": "dev-008",
+    "seed": 796412194,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 180,
+     "SIM_WIND_SPD": 4.9,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "dev-009",
+    "seed": 3682269987,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 12.1,
+     "onset_after_arm_s": 24.4,
+     "params": {
+      "SIM_MAG1_OFS_Y": -80,
+      "SIM_MAG2_OFS_Y": -80,
+      "SIM_MAG3_OFS_Y": -80
+     },
+     "severity": 1,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 0.2,
+     "SIM_WIND_TURB": 0.4
+    },
+    "run_id": "dev-010",
+    "seed": 1999015560,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 11.5,
+     "onset_after_arm_s": 23.9,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.2
+     },
+     "severity": 3,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 120,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 1.2
+    },
+    "run_id": "dev-011",
+    "seed": 3609073483,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 9.5,
+     "onset_after_arm_s": 31.5,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 3,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 30,
+     "SIM_WIND_SPD": 1.1,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "dev-012",
+    "seed": 3974845529,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 14.8,
+     "onset_after_arm_s": 24.8,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 3,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 5.7,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "dev-013",
+    "seed": 1266658399,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 8.3,
+     "onset_after_arm_s": 27.3,
+     "params": {
+      "SIM_GPS1_GLTCH_X": -0.000179662
+     },
+     "severity": 2,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 180,
+     "SIM_WIND_SPD": 3.2,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "dev-014",
+    "seed": 3108582680,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 12.4,
+     "onset_after_arm_s": 24.7,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": -5.3899e-05
+     },
+     "severity": 1,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 3.6,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "dev-015",
+    "seed": 1336965174,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 10.5,
+     "onset_after_arm_s": 23.1,
+     "params": {
+      "SIM_BAR2_DRIFT": -0.3,
+      "SIM_BARO_DRIFT": -0.3
+     },
+     "severity": 1,
+     "variant": "drift"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 240,
+     "SIM_WIND_SPD": 4.4,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "dev-016",
+    "seed": 2165503670,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 11.7,
+     "onset_after_arm_s": 27.9,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 2,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 270,
+     "SIM_WIND_SPD": 2.6,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "dev-017",
+    "seed": 315500071,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 11.9,
+     "onset_after_arm_s": 30.4,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 1,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 30,
+     "SIM_WIND_SPD": 0.5,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "dev-018",
+    "seed": 2063711914,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 14.5,
+     "onset_after_arm_s": 23.2,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 1,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 30,
+     "SIM_WIND_SPD": 0.9,
+     "SIM_WIND_TURB": 1.3
+    },
+    "run_id": "dev-019",
+    "seed": 3961502999,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 11.5,
+     "onset_after_arm_s": 30.2,
+     "params": {
+      "SIM_BATT_VOLTAGE": 11.5
+     },
+     "severity": 1,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 345,
+     "SIM_WIND_SPD": 0.9,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "dev-020",
+    "seed": 2063334076,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 12.1,
+     "onset_after_arm_s": 21.2,
+     "params": {
+      "SIM_MAG1_OFS_Y": 450,
+      "SIM_MAG2_OFS_Y": 450,
+      "SIM_MAG3_OFS_Y": 450
+     },
+     "severity": 3,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 0.1,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "dev-021",
+    "seed": 549660216,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 11.3,
+     "onset_after_arm_s": 21.0,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.9
+     },
+     "severity": 2,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 300,
+     "SIM_WIND_SPD": 5.3,
+     "SIM_WIND_TURB": 1.5
+    },
+    "run_id": "dev-022",
+    "seed": 3358902633,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 14.2,
+     "onset_after_arm_s": 29.0,
+     "params": {
+      "SIM_MAG1_OFS_Y": -80,
+      "SIM_MAG2_OFS_Y": -80,
+      "SIM_MAG3_OFS_Y": -80
+     },
+     "severity": 1,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 285,
+     "SIM_WIND_SPD": 4.3,
+     "SIM_WIND_TURB": 0.0
+    },
+    "run_id": "dev-023",
+    "seed": 231410739,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 8.4,
+     "onset_after_arm_s": 22.0,
+     "params": {
+      "SIM_ACC1_RND": 4.0,
+      "SIM_ACC2_RND": 4.0,
+      "SIM_ACC3_RND": 4.0,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 2,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 0.4,
+     "SIM_WIND_TURB": 1.4
+    },
+    "run_id": "dev-024",
+    "seed": 3846529458,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 11.8,
+     "onset_after_arm_s": 29.7,
+     "params": {
+      "SIM_ACC1_RND": 1.5,
+      "SIM_ACC2_RND": 1.5,
+      "SIM_ACC3_RND": 1.5,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 1,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 4.2,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "dev-025",
+    "seed": 3198855593,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 1.2,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "dev-026",
+    "seed": 2201741041,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 12.3,
+     "onset_after_arm_s": 25.8,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 3,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 165,
+     "SIM_WIND_SPD": 5.6,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "dev-027",
+    "seed": 2300179142,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 270,
+     "SIM_WIND_SPD": 3.4,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "dev-028",
+    "seed": 1505279850,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 8.2,
+     "onset_after_arm_s": 31.5,
+     "params": {
+      "SIM_BATT_VOLTAGE": 11.5
+     },
+     "severity": 1,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 210,
+     "SIM_WIND_SPD": 3.2,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "dev-029",
+    "seed": 3814175633,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 8.1,
+     "onset_after_arm_s": 35.0,
+     "params": {
+      "SIM_ACC1_RND": 1.5,
+      "SIM_ACC2_RND": 1.5,
+      "SIM_ACC3_RND": 1.5,
+      "SIM_VIB_FREQ_X": 150,
+      "SIM_VIB_FREQ_Y": 150,
+      "SIM_VIB_FREQ_Z": 150
+     },
+     "severity": 1,
+     "variant": "freq_150"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 345,
+     "SIM_WIND_SPD": 3.7,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "dev-030",
+    "seed": 2433738528,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 11.1,
+     "onset_after_arm_s": 21.4,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 2,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 45,
+     "SIM_WIND_SPD": 1.0,
+     "SIM_WIND_TURB": 0.4
+    },
+    "run_id": "dev-031",
+    "seed": 2514323129,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 12.1,
+     "onset_after_arm_s": 29.5,
+     "params": {
+      "SIM_BAR2_DRIFT": -0.8,
+      "SIM_BARO_DRIFT": -0.8
+     },
+     "severity": 2,
+     "variant": "drift"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "dev-032",
+    "seed": 2017329484,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 12.7,
+     "onset_after_arm_s": 33.4,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 1,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 315,
+     "SIM_WIND_SPD": 4.2,
+     "SIM_WIND_TURB": 1.0
+    },
+    "run_id": "dev-033",
+    "seed": 1911523107,
+    "split": "dev"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 45,
+     "SIM_WIND_SPD": 2.7,
+     "SIM_WIND_TURB": 0.4
+    },
+    "run_id": "dev-034",
+    "seed": 1388570908,
+    "split": "dev"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 13.7,
+     "onset_after_arm_s": 24.5,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": 5.3899e-05
+     },
+     "severity": 1,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 240,
+     "SIM_WIND_SPD": 1.1,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "dev-035",
+    "seed": 2118216364,
+    "split": "dev"
+   }
+  ],
+  "pilot": [
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 11.7,
+     "onset_after_arm_s": 30.8,
+     "params": {
+      "SIM_BAR2_DRIFT": -0.3,
+      "SIM_BARO_DRIFT": -0.3
+     },
+     "severity": 1,
+     "variant": "drift"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 3.5,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "pilot-000",
+    "seed": 2118235197,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 8.6,
+     "onset_after_arm_s": 25.3,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 1,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 0.2,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "pilot-001",
+    "seed": 1575461638,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 14.9,
+     "onset_after_arm_s": 26.7,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 2,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 270,
+     "SIM_WIND_SPD": 3.5,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "pilot-002",
+    "seed": 2816794976,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 14.0,
+     "onset_after_arm_s": 25.8,
+     "params": {
+      "SIM_GPS1_GLTCH_X": -5.3899e-05
+     },
+     "severity": 1,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 120,
+     "SIM_WIND_SPD": 6.3,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "pilot-003",
+    "seed": 3832113622,
+    "split": "pilot"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 4.9,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "pilot-004",
+    "seed": 2792088267,
+    "split": "pilot"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 270,
+     "SIM_WIND_SPD": 5.3,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "pilot-005",
+    "seed": 845306197,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 12.5,
+     "onset_after_arm_s": 21.5,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.9
+     },
+     "severity": 2,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 1.9,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "pilot-006",
+    "seed": 4181614977,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 11.2,
+     "onset_after_arm_s": 31.8,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 2,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 0.2,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "pilot-007",
+    "seed": 3892219196,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 8.1,
+     "onset_after_arm_s": 30.6,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 1,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 165,
+     "SIM_WIND_SPD": 4.4,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "pilot-008",
+    "seed": 3646611081,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 12.4,
+     "onset_after_arm_s": 27.8,
+     "params": {
+      "SIM_ACC1_RND": 9.0,
+      "SIM_ACC2_RND": 9.0,
+      "SIM_ACC3_RND": 9.0,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 3,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 255,
+     "SIM_WIND_SPD": 4.8,
+     "SIM_WIND_TURB": 0.6
+    },
+    "run_id": "pilot-009",
+    "seed": 2943201380,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 12.8,
+     "onset_after_arm_s": 28.7,
+     "params": {
+      "SIM_MAG1_OFS_X": -200,
+      "SIM_MAG2_OFS_X": -200,
+      "SIM_MAG3_OFS_X": -200
+     },
+     "severity": 2,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 120,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "pilot-010",
+    "seed": 1741646995,
+    "split": "pilot"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 10.9,
+     "onset_after_arm_s": 36.2,
+     "params": {
+      "SIM_MAG1_OFS_X": -200,
+      "SIM_MAG2_OFS_X": -200,
+      "SIM_MAG3_OFS_X": -200
+     },
+     "severity": 2,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 150,
+     "SIM_WIND_SPD": 0.5,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "pilot-011",
+    "seed": 281361676,
+    "split": "pilot"
+   }
+  ],
+  "test": [
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 10.2,
+     "onset_after_arm_s": 27.2,
+     "params": {
+      "SIM_GPS1_GLTCH_X": -5.3899e-05
+     },
+     "severity": 1,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 165,
+     "SIM_WIND_SPD": 2.4,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "test-000",
+    "seed": 2893129685,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 9.2,
+     "onset_after_arm_s": 21.6,
+     "params": {
+      "SIM_MAG1_OFS_Y": -450,
+      "SIM_MAG2_OFS_Y": -450,
+      "SIM_MAG3_OFS_Y": -450
+     },
+     "severity": 3,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 270,
+     "SIM_WIND_SPD": 5.6,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-001",
+    "seed": 3867395971,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 11.3,
+     "onset_after_arm_s": 36.5,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 2,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 195,
+     "SIM_WIND_SPD": 4.1,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-002",
+    "seed": 1725365826,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 30,
+     "SIM_WIND_SPD": 0.8,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "test-003",
+    "seed": 2894157970,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 225,
+     "SIM_WIND_SPD": 5.9,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "test-004",
+    "seed": 3178392345,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 120,
+     "SIM_WIND_SPD": 5.9,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "test-005",
+    "seed": 2868723375,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 9.9,
+     "onset_after_arm_s": 24.5,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 1,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 240,
+     "SIM_WIND_SPD": 5.3,
+     "SIM_WIND_TURB": 1.0
+    },
+    "run_id": "test-006",
+    "seed": 3944069343,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 9.0,
+     "onset_after_arm_s": 30.1,
+     "params": {
+      "SIM_ACC1_RND": 9.0,
+      "SIM_ACC2_RND": 9.0,
+      "SIM_ACC3_RND": 9.0,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 3,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 0,
+     "SIM_WIND_SPD": 1.5,
+     "SIM_WIND_TURB": 0.0
+    },
+    "run_id": "test-007",
+    "seed": 2916891563,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 14.6,
+     "onset_after_arm_s": 20.1,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 1,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 135,
+     "SIM_WIND_SPD": 0.5,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "test-008",
+    "seed": 2552147846,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 9.2,
+     "onset_after_arm_s": 25.7,
+     "params": {
+      "SIM_ACC1_RND": 1.5,
+      "SIM_ACC2_RND": 1.5,
+      "SIM_ACC3_RND": 1.5,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 1,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 135,
+     "SIM_WIND_SPD": 1.5,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-009",
+    "seed": 601944176,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 13.7,
+     "onset_after_arm_s": 27.1,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.2
+     },
+     "severity": 3,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 285,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-010",
+    "seed": 1253593707,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 14.2,
+     "onset_after_arm_s": 37.6,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 1,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 2.4,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-011",
+    "seed": 45792944,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 12.2,
+     "onset_after_arm_s": 30.8,
+     "params": {
+      "SIM_MAG1_OFS_X": -200,
+      "SIM_MAG2_OFS_X": -200,
+      "SIM_MAG3_OFS_X": -200
+     },
+     "severity": 2,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 180,
+     "SIM_WIND_SPD": 0.9,
+     "SIM_WIND_TURB": 1.2
+    },
+    "run_id": "test-012",
+    "seed": 2336924460,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 14.3,
+     "onset_after_arm_s": 36.6,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 1,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 225,
+     "SIM_WIND_SPD": 1.1,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "test-013",
+    "seed": 3563989319,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 300,
+     "SIM_WIND_SPD": 4.1,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "test-014",
+    "seed": 91119556,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 10.6,
+     "onset_after_arm_s": 26.2,
+     "params": {
+      "SIM_MAG1_OFS_Y": -200,
+      "SIM_MAG2_OFS_Y": -200,
+      "SIM_MAG3_OFS_Y": -200
+     },
+     "severity": 2,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 0.6,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "test-015",
+    "seed": 2744069139,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 13.0,
+     "onset_after_arm_s": 23.1,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 3,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 210,
+     "SIM_WIND_SPD": 6.3,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "test-016",
+    "seed": 1349829858,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 13.7,
+     "onset_after_arm_s": 36.3,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": -0.000538987
+     },
+     "severity": 3,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 0.5,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-017",
+    "seed": 893964623,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 3.1,
+     "SIM_WIND_TURB": 1.4
+    },
+    "run_id": "test-018",
+    "seed": 1836683965,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 120,
+     "SIM_WIND_SPD": 0.5,
+     "SIM_WIND_TURB": 0.4
+    },
+    "run_id": "test-019",
+    "seed": 3188571027,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 14.5,
+     "onset_after_arm_s": 29.0,
+     "params": {
+      "SIM_BATT_VOLTAGE": 11.5
+     },
+     "severity": 1,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 75,
+     "SIM_WIND_SPD": 5.1,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "test-020",
+    "seed": 2699644673,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 14.5,
+     "onset_after_arm_s": 22.9,
+     "params": {
+      "SIM_MAG1_OFS_X": 450,
+      "SIM_MAG2_OFS_X": 450,
+      "SIM_MAG3_OFS_X": 450
+     },
+     "severity": 3,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 0,
+     "SIM_WIND_SPD": 0.9,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "test-021",
+    "seed": 1790844770,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 12.2,
+     "onset_after_arm_s": 37.8,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.9
+     },
+     "severity": 2,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 0.8,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-022",
+    "seed": 2675531199,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 11.3,
+     "onset_after_arm_s": 26.5,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": 5.3899e-05
+     },
+     "severity": 1,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 165,
+     "SIM_WIND_SPD": 6.5,
+     "SIM_WIND_TURB": 0.4
+    },
+    "run_id": "test-023",
+    "seed": 909871470,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 8.3,
+     "onset_after_arm_s": 36.4,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 1,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 0.8,
+     "SIM_WIND_TURB": 0.0
+    },
+    "run_id": "test-024",
+    "seed": 4070690230,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 75,
+     "SIM_WIND_SPD": 6.0,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-025",
+    "seed": 58234366,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 8.8,
+     "onset_after_arm_s": 26.8,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 3,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 4.9,
+     "SIM_WIND_TURB": 0.6
+    },
+    "run_id": "test-026",
+    "seed": 3518590787,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 8.5,
+     "onset_after_arm_s": 27.2,
+     "params": {
+      "SIM_ACC1_RND": 9.0,
+      "SIM_ACC2_RND": 9.0,
+      "SIM_ACC3_RND": 9.0,
+      "SIM_VIB_FREQ_X": 150,
+      "SIM_VIB_FREQ_Y": 150,
+      "SIM_VIB_FREQ_Z": 150
+     },
+     "severity": 3,
+     "variant": "freq_150"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 75,
+     "SIM_WIND_SPD": 3.9,
+     "SIM_WIND_TURB": 1.2
+    },
+    "run_id": "test-027",
+    "seed": 3784049290,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 12.9,
+     "onset_after_arm_s": 27.1,
+     "params": {
+      "SIM_GPS1_ENABLE": 0
+     },
+     "severity": 2,
+     "variant": "disable"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 210,
+     "SIM_WIND_SPD": 5.5,
+     "SIM_WIND_TURB": 0.6
+    },
+    "run_id": "test-028",
+    "seed": 3058385082,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 0,
+     "SIM_WIND_SPD": 2.6,
+     "SIM_WIND_TURB": 0.7
+    },
+    "run_id": "test-029",
+    "seed": 1367875632,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 11.7,
+     "onset_after_arm_s": 22.1,
+     "params": {
+      "SIM_BAR2_DRIFT": 0.8,
+      "SIM_BARO_DRIFT": 0.8
+     },
+     "severity": 2,
+     "variant": "drift"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 240,
+     "SIM_WIND_SPD": 1.9,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-030",
+    "seed": 2626135267,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 13.3,
+     "onset_after_arm_s": 27.5,
+     "params": {
+      "SIM_ACC1_RND": 1.5,
+      "SIM_ACC2_RND": 1.5,
+      "SIM_ACC3_RND": 1.5,
+      "SIM_VIB_FREQ_X": 220,
+      "SIM_VIB_FREQ_Y": 220,
+      "SIM_VIB_FREQ_Z": 220
+     },
+     "severity": 1,
+     "variant": "freq_220"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 150,
+     "SIM_WIND_SPD": 6.9,
+     "SIM_WIND_TURB": 1.4
+    },
+    "run_id": "test-031",
+    "seed": 314812095,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 8.4,
+     "onset_after_arm_s": 27.9,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 3,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 0,
+     "SIM_WIND_SPD": 3.6,
+     "SIM_WIND_TURB": 1.1
+    },
+    "run_id": "test-032",
+    "seed": 2230871898,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 345,
+     "SIM_WIND_SPD": 6.9,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-033",
+    "seed": 1467798374,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 9.3,
+     "onset_after_arm_s": 24.4,
+     "params": {
+      "SIM_MAG1_OFS_X": 80,
+      "SIM_MAG2_OFS_X": 80,
+      "SIM_MAG3_OFS_X": 80
+     },
+     "severity": 1,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 0,
+     "SIM_WIND_SPD": 2.1,
+     "SIM_WIND_TURB": 0.6
+    },
+    "run_id": "test-034",
+    "seed": 2027157942,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 11.5,
+     "onset_after_arm_s": 20.7,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 2,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 240,
+     "SIM_WIND_SPD": 1.7,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "test-035",
+    "seed": 2935005327,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 8.4,
+     "onset_after_arm_s": 28.4,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.2
+     },
+     "severity": 3,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 4.5,
+     "SIM_WIND_TURB": 0.8
+    },
+    "run_id": "test-036",
+    "seed": 137632397,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 9.5,
+     "onset_after_arm_s": 30.3,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": 0.000179662
+     },
+     "severity": 2,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 105,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "test-037",
+    "seed": 857218150,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 9.0,
+     "onset_after_arm_s": 24.3,
+     "params": {
+      "SIM_BAR2_DRIFT": 0.3,
+      "SIM_BARO_DRIFT": 0.3
+     },
+     "severity": 1,
+     "variant": "drift"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 4.4,
+     "SIM_WIND_TURB": 1.0
+    },
+    "run_id": "test-038",
+    "seed": 2383461907,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 14.9,
+     "onset_after_arm_s": 20.2,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 2,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 1.0,
+     "SIM_WIND_TURB": 1.0
+    },
+    "run_id": "test-039",
+    "seed": 3004406411,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 13.7,
+     "onset_after_arm_s": 21.7,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 2,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 345,
+     "SIM_WIND_SPD": 0.5,
+     "SIM_WIND_TURB": 1.3
+    },
+    "run_id": "test-040",
+    "seed": 3462629098,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 135,
+     "SIM_WIND_SPD": 5.7,
+     "SIM_WIND_TURB": 0.1
+    },
+    "run_id": "test-041",
+    "seed": 1344157566,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 12.6,
+     "onset_after_arm_s": 22.3,
+     "params": {
+      "SIM_BAR2_FREEZE": 1,
+      "SIM_BARO_FREEZE": 1
+     },
+     "severity": 3,
+     "variant": "freeze"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 60,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 330,
+     "SIM_WIND_SPD": 3.0,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-042",
+    "seed": 4021458536,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 12.4,
+     "onset_after_arm_s": 24.0,
+     "params": {
+      "SIM_RC_FAIL": 1
+     },
+     "severity": 3,
+     "variant": "no_pulses"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 12,
+     "side_m": 25,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 4.3,
+     "SIM_WIND_TURB": 1.3
+    },
+    "run_id": "test-043",
+    "seed": 3161351280,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 10.5,
+     "onset_after_arm_s": 26.3,
+     "params": {
+      "SIM_ACC1_RND": 4.0,
+      "SIM_ACC2_RND": 4.0,
+      "SIM_ACC3_RND": 4.0,
+      "SIM_VIB_FREQ_X": 90,
+      "SIM_VIB_FREQ_Y": 90,
+      "SIM_VIB_FREQ_Z": 90
+     },
+     "severity": 2,
+     "variant": "freq_90"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 285,
+     "SIM_WIND_SPD": 4.5,
+     "SIM_WIND_TURB": 0.6
+    },
+    "run_id": "test-044",
+    "seed": 1193040438,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 14.5,
+     "onset_after_arm_s": 23.0,
+     "params": {
+      "SIM_BATT_VOLTAGE": 11.5
+     },
+     "severity": 1,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 15,
+     "flight_s": 66,
+     "leg_s": 10,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 195,
+     "SIM_WIND_SPD": 1.5,
+     "SIM_WIND_TURB": 1.0
+    },
+    "run_id": "test-045",
+    "seed": 3789727574,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 10.9,
+     "onset_after_arm_s": 31.1,
+     "params": {
+      "SIM_GPS1_GLTCH_Y": -0.000179662
+     },
+     "severity": 2,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 66,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 800
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 90,
+     "SIM_WIND_SPD": 6.2,
+     "SIM_WIND_TURB": 0.5
+    },
+    "run_id": "test-046",
+    "seed": 2480455899,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 135,
+     "SIM_WIND_SPD": 5.9,
+     "SIM_WIND_TURB": 0.9
+    },
+    "run_id": "test-047",
+    "seed": 2012342038,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 13.8,
+     "onset_after_arm_s": 29.8,
+     "params": {
+      "SIM_BAR2_DRIFT": -2.0,
+      "SIM_BARO_DRIFT": -2.0
+     },
+     "severity": 3,
+     "variant": "drift"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 225,
+     "SIM_WIND_SPD": 4.6,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-048",
+    "seed": 3739015366,
+    "split": "test"
+   },
+   {
+    "fault": null,
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 72,
+     "leg_s": 12,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 300,
+     "SIM_WIND_SPD": 3.2,
+     "SIM_WIND_TURB": 0.3
+    },
+    "run_id": "test-049",
+    "seed": 2215311337,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 13.7,
+     "onset_after_arm_s": 32.5,
+     "params": {
+      "SIM_BATT_VOLTAGE": 10.9
+     },
+     "severity": 2,
+     "variant": "step"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 35,
+     "speed_cms": 500
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 195,
+     "SIM_WIND_SPD": 1.1,
+     "SIM_WIND_TURB": 0.0
+    },
+    "run_id": "test-050",
+    "seed": 656647867,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 13.2,
+     "onset_after_arm_s": 34.9,
+     "params": {
+      "SIM_MAG1_OFS_Y": 80,
+      "SIM_MAG2_OFS_Y": 80,
+      "SIM_MAG3_OFS_Y": 80
+     },
+     "severity": 1,
+     "variant": "offset_y"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 255,
+     "SIM_WIND_SPD": 2.8,
+     "SIM_WIND_TURB": 1.3
+    },
+    "run_id": "test-051",
+    "seed": 2825738039,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 10.2,
+     "onset_after_arm_s": 24.3,
+     "params": {
+      "SIM_ACC1_RND": 4.0,
+      "SIM_ACC2_RND": 4.0,
+      "SIM_ACC3_RND": 4.0,
+      "SIM_VIB_FREQ_X": 150,
+      "SIM_VIB_FREQ_Y": 150,
+      "SIM_VIB_FREQ_Z": 150
+     },
+     "severity": 2,
+     "variant": "freq_150"
+    },
+    "mission": {
+     "alt_m": 10,
+     "flight_s": 60,
+     "leg_s": 10,
+     "side_m": 25,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 60,
+     "SIM_WIND_SPD": 5.2,
+     "SIM_WIND_TURB": 0.2
+    },
+    "run_id": "test-052",
+    "seed": 56177947,
+    "split": "test"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 12.0,
+     "onset_after_arm_s": 35.4,
+     "params": {
+      "SIM_GPS1_GLTCH_X": -0.000538987
+     },
+     "severity": 3,
+     "variant": "offset_x"
+    },
+    "mission": {
+     "alt_m": 20,
+     "flight_s": 72,
+     "leg_s": 8,
+     "side_m": 15,
+     "speed_cms": 300
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_WIND_DIR": 300,
+     "SIM_WIND_SPD": 2.3,
+     "SIM_WIND_TURB": 1.3
+    },
+    "run_id": "test-053",
+    "seed": 233916953,
+    "split": "test"
+   }
+  ]
+ }
+}

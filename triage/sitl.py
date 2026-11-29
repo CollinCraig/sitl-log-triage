@@ -212,7 +212,7 @@ class Vehicle:
             end = time.monotonic() + 1.0
             while time.monotonic() < end:
                 msg = self.pump(timeout=0.1, want="PARAM_VALUE")
-                if msg is not None and msg.param_id == name and abs(msg.param_value - value) <= 1e-4 * max(1, abs(value)):
+                if msg is not None and msg.param_id == name and abs(msg.param_value - value) <= 1e-5 * abs(value):
                     return
         raise RunError(f"parameter {name} did not accept {value}")
 

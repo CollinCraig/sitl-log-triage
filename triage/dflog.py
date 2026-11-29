@@ -49,25 +49,44 @@ def parm_records(data):
             yield pos, length, time_us / 1e6, raw.split(b"\0")[0].decode("ascii", "replace"), value
 
 
-def blind(data, prefix="SIM_"):
-    """Return (blinded bytes, number of dropped records).
+def is_truth_type(name):
+    """Record types that hold simulator truth (SIM, SIM2, ...). A real vehicle log has none of them."""
+    return name.startswith("SIM")
 
-    Drops every PARM record whose name starts with `prefix`. Everything else, including
-    unparseable bytes between records, is copied unchanged.
+
+def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
+    """Return (blinded bytes, {reason: number of dropped records}).
+
+    Drops (1) every PARM record whose name starts with `parm_prefix`: these record the fault
+    injection itself; (2) every record of a simulator-truth type, with the FMT and FMTU records
+    that declare it. Everything else, including unparseable bytes between records, is copied unchanged.
     """
     out = bytearray()
     last = 0
-    dropped = 0
-    for pos, length, _t, name, _v in parm_records(data):
-        if name.startswith(prefix):
+    dropped = {"parm": 0, "truth": 0, "truth_format": 0}
+    truth_ids = set()
+    for pos, kind, length, name in records(data):
+        reason = None
+        if kind == FMT_TYPE:
+            declared = data[pos + 5:pos + 9].split(b"\0")[0].decode("ascii", "replace")
+            if drop_type(declared):
+                truth_ids.add(data[pos + 3])
+                reason = "truth_format"
+        elif kind in truth_ids:
+            reason = "truth"
+        elif name == "FMTU" and length >= 12 and data[pos + 11] in truth_ids:
+            reason = "truth_format"
+        elif name == "PARM" and data[pos + 11:pos + 27].startswith(parm_prefix.encode()):
+            reason = "parm"
+        if reason:
             out += data[last:pos]
             last = pos + length
-            dropped += 1
+            dropped[reason] += 1
     out += data[last:]
     return bytes(out), dropped
 
 
-def fault_times(data, params, tolerance=1e-4):
+def fault_times(data, params, tolerance=1e-5):
     """Find when the fault parameters took their fault values and when they left them.
 
     params: {name: fault value}. Returns (onset_s, end_s or None). The onset is the first
@@ -78,7 +97,8 @@ def fault_times(data, params, tolerance=1e-4):
     for _pos, _len, time_s, name, value in parm_records(data):
         if name not in params:
             continue
-        is_fault = abs(value - params[name]) <= tolerance * max(1.0, abs(params[name]))
+        # Relative tolerance: a 6 m GPS glitch is 5e-5 degrees, which an absolute tolerance would confuse with 0.
+        is_fault = abs(value - params[name]) <= tolerance * abs(params[name])
         if is_fault and onset is None:
             onset = time_s
         elif not is_fault and onset is not None:
