@@ -19,6 +19,7 @@ baseline. Read `FAULTS.md` for the simulator parameters of each fault.
 | `triage/dflog.py` | Byte-level log tools: read the fault times from the raw log, write the blinded copy. |
 | `triage/schema.py` | The fixed prediction format every tool writes. |
 | `triage/baseline.py`, `triage/logread.py` | The rule-based baseline and its log reader. |
+| `triage/selfreport.py` | A second reference tool. It repeats only the errors that the autopilot itself logged. |
 | `triage/evaluate.py`, `triage/compare.py` | Scoring, the failure report, and the paired comparison of two tools. |
 | `tests/` | Tests on synthetic fixtures (`tests/synth.py` writes hand-made logs; nothing in it is simulator data). |
 | `data/` (not committed) | `data/<split>/raw`, `data/<split>/blind`, `data/<split>/labels`. |
@@ -53,6 +54,7 @@ Run the baseline on a split and score it:
 
 ```
 scripts/run-eval.sh pilot
+scripts/run-eval.sh pilot selfreport      # the same for the autopilot self-report tool
 ```
 
 This writes `reports/pilot/baseline.jsonl` (predictions), `baseline.metrics.md` (the table), `baseline.metrics.json`

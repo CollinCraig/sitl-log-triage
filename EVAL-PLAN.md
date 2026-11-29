@@ -10,7 +10,7 @@ of fixed rules, by enough to pay for its cost?
 
 ## The dataset
 
-- **Source.** ArduPilot Copter 4.7.2 SITL, a quadcopter at the CMAC test site. Each run is a short scripted flight:
+- **Source.** ArduPilot Copter 4.7.2 SITL, a quadcopter at the CMAC test site. The simulator runs at speed-up 4. Each run is a short scripted flight:
   arm in GUIDED, take off, fly a square, land. About 60 s to 95 s in the air.
 - **Faults.** A faulted run has exactly one fault from seven classes: `gps_loss`, `gps_glitch`, `baro`, `compass`,
   `vibration`, `battery_sag`, `rc_loss`. Each fault has a severity from 1 to 3, an onset and a duration. `FAULTS.md`
@@ -20,6 +20,10 @@ of fixed rules, by enough to pay for its cost?
   size. A tool cannot treat "something unusual" as a fault.
 - **Labels.** One file for each log: fault class, variant, severity, onset time, end time, seed. The times come from the
   raw log itself (see `FAULTS.md`). All times are seconds since autopilot boot.
+- **Two manifest versions.** Version 1 was flown once for the pilot split, before any scorer existed. Its logs showed
+  that with the simulator's test default of zero barometer noise, a frozen barometer in level flight looks exactly
+  like a healthy one. Version 2 adds the simulator's own default barometer noise (0.2 m) to every run. Seeds, faults,
+  wind and missions are the same. All data and scores are from version 2. `manifest/v1.json` is kept for the record.
 - **Seeds.** `manifest/v2.json` lists every run of every split with its seed and its fault. It is built from one
   master seed by `triage/manifest.py`. It was committed before any scorer existed. The git history shows the order.
   The generator refuses to run when the manifest file differs from what the code builds.
@@ -90,6 +94,14 @@ Reported for each fault class and for all classes together:
 - cost for each log: wall time, and for an agent tool the input tokens, output tokens and money,
 - a failure report: the worst misses and the false alarms, each with a table of the log's signals around that time.
 
+## The two reference tools
+
+- **`baseline-rules`** (`triage/baseline.py`): fixed thresholds on the log's signals. This is the baseline that an
+  agent tool must beat.
+- **`autopilot-self-report`** (`triage/selfreport.py`): repeats only the errors that the autopilot itself logged.
+  It is a floor. It shows how much of the task the flight controller already solves. A tool that does no better
+  than this adds nothing.
+
 ## When does an agent-assisted tool beat the baseline?
 
 All four conditions must hold on the test split, with both tools frozen first:
@@ -109,9 +121,33 @@ If only some conditions hold, the honest result is "no clear win", with the tabl
 
 1. Register the manifest. Done.
 2. Generate `pilot`. Write the baseline rules with the pilot labels open. Done.
-3. Freeze the baseline. Generate `dev`. Score the baseline once on `dev`: the first numbers that are not in-sample.
+3. Freeze the baseline. Generate `dev`. Score the baseline once on `dev`: the first numbers that are not in-sample. Done.
 4. Build the agent tool on `dev`.
 5. Freeze both tools. Generate `test` with `--allow-test`. Score both once. Apply the four conditions.
+
+## Status after the first dev score (2026-11-29)
+
+Steps 1 to 3 are done. `results/2026-11-29-first-scores.md` has the tables.
+
+- `baseline-rules` on dev (36 logs it was not built on): macro F1 0.94, 26 of 28 faults found, no false alarm on the
+  8 clean runs, median onset error 0.2 s, 0.6 s of wall time for each log.
+- `autopilot-self-report` on dev: macro F1 0.34, 9 of 28 faults found.
+
+**The dataset is too easy for the question.** Condition 1 asks for a gain of 0.10 in macro F1. The baseline leaves
+0.06. As registered, no agent tool can pass on this dataset, however good it is. The cause is the kind of fault:
+each one is a sharp step on a quiet signal, and one threshold finds it.
+
+Do not generate the test split of manifest version 2 for the agent comparison. First decide between:
+
+1. **A harder manifest (version 3), recommended.** Add severities below the baseline's thresholds, gradual faults
+   (a slow GPS drift, a battery that sags under load), partial faults (one sensor of several), and realistic noise on
+   GPS and battery. Aim for a baseline macro F1 between 0.5 and 0.7 on the new pilot split, so both a gain and a loss
+   can be seen. Then freeze and go on from step 3.
+2. **Keep version 2 and change the question** to "does the agent tool match the baseline at what cost, and does it
+   explain the fault better?". That needs a new measure for the quality of the explanation, which this plan does
+   not have.
+
+Manifest version 2 stays useful as a regression set: any tool should find these faults.
 
 ## Limits of this design
 
@@ -130,8 +166,6 @@ If only some conditions hold, the honest result is "no clear win", with the tabl
 
 ## Ideas that would make the evaluation stronger
 
-- **Add an "autopilot said so" baseline** that reads only the autopilot's own error and failsafe records. It shows
-  how much of the task the flight controller already solves, and what is left for any triage tool.
 - **Give the agent the baseline's output** as one of its tools, and also run it without. This separates "the agent
   reasons better" from "the agent has better detectors".
 - **Add realistic sensor noise** (for example `SIM_BARO_RND 0.2`) to all runs of a new manifest version.

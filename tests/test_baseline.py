@@ -107,3 +107,20 @@ def test_log_reader_flight_span(tmp_path):
     path = tmp_path / "synthetic.BIN"
     path.write_bytes(synth.flight(arm_s=40.0, end_s=110.0))
     assert logread.load(path).flight_span() == (40.0, 110.0)
+
+
+def test_selfreport_reads_only_the_autopilot_error_records(tmp_path):
+    from triage import selfreport
+    path = tmp_path / "synthetic.BIN"
+    extra = synth.Writer()
+    extra.add("ERR", ONSET, 11, 2)      # GPS glitch
+    extra.add("ERR", ONSET + 1, 24, 1)  # EKF primary changed: not mapped to a class
+    extra.add("ERR", END, 11, 0)
+    header = len(synth.Writer().bytes())
+
+    def alter(name, t, v):  # a vibration that the autopilot does not report
+        if name == "VIBE" and during(t):
+            v[3] = 6.0
+    path.write_bytes(synth.flight(alter=alter) + extra.bytes()[header:])
+    predictions = schema.validate(selfreport.triage_file(path))["predictions"]
+    assert [(p["fault_class"], p["onset_s"], p["end_s"]) for p in predictions] == [("gps_glitch", ONSET, END)]
