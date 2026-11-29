@@ -64,13 +64,13 @@ def compare(labels, baseline, candidate, resamples=10_000, seed=1):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--split", required=True)
+    parser.add_argument("--split", required=True, help="one split, or several joined by commas")
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--data", type=Path, default=REPO / "data")
     parser.add_argument("--resamples", type=int, default=10_000)
     args = parser.parse_args(argv)
-    labels = evaluate.load_labels(args.data / args.split / "labels")
+    labels, _ = evaluate.load_splits(args.data, args.split)
     result = compare(labels, schema.read_predictions(args.baseline), schema.read_predictions(args.candidate),
                      resamples=args.resamples)
     print(json.dumps(result, indent=1))

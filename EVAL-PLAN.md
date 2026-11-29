@@ -55,7 +55,8 @@ prediction format (`triage/schema.py`). It writes one JSON line for each log.
 A tool must never see:
 
 - `data/<split>/labels/` (the ground truth) and `data/<split>/raw/` (logs that still contain the fault injection),
-- `manifest/v2.json` and `triage/manifest.py`, which list every planned fault with its timing,
+- everything in `manifest/`, and `triage/manifest.py`, `triage/manifest_v3.py` and `triage/faults_v3.py`, which list
+  every planned fault with its timing,
 - any metrics or failure report of the split it is scored on,
 - this repository's `reports/` directory.
 
@@ -66,7 +67,8 @@ How the leakage is controlled:
 - **Opaque names.** A blinded log is named by a random id. The id has no link to the run number, the seed or the fault.
 - **Sandbox.** An agent tool runs in a working directory that holds only a copy of the blinded logs. It must have no
   read access to this repository's `data/`, `manifest/` and `reports/`. This is the one control that the repository
-  cannot enforce. The person who runs the agent must set it up and state how in the result.
+  cannot enforce. The person who runs the agent must set it up and state how in the result. A proposal is at the
+  end of the version 3 section. It is not built.
 - **Prompt.** The prompt of an agent tool may contain the class list and the output format. It must not contain the
   number of faulted runs, the onset range, the duration range, or any example from the scored split.
 - **Scoring is separate.** `triage.evaluate` is the only code that reads labels. A tool never calls it.
@@ -192,6 +194,67 @@ strongest severity of each new mechanism. No tool was run on the probe logs. It 
 byte-loss noise (up to 0.5 %) blocked arming, so the registered noise is at most 0.06 %. It also set the first
 byte-loss fault levels: 70 % was a total loss, so the levels became 0.3 % to 1.5 %. The probe logs are in
 `data/_probe-v3`.
+
+### Status of version 3 (2026-11-29)
+
+`results/2026-11-29-v3-scores.md` has the tables.
+
+- **Calibration** took two of the three rounds. Round 1: baseline pilot macro F1 0.76. Round 2 lowered one magnitude
+  (vibration on both IMUs, severity 2, from 2.6 to 2.1 m/s/s): 0.62, inside the target.
+- **Frozen.** `manifest/v3.json`, commit `e6e703a`.
+- **Dev, scored once.** `baseline-rules`: macro F1 **0.63**, 13 of 28 faults found, 3 false alarms, no clean run
+  flagged. `autopilot-self-report`: macro F1 0.18, 3 of 28. The baseline now leaves 0.37 of macro F1, against 0.06
+  on version 2.
+- **Every fault the baseline missed leaves a trace** in the blinded log (the results file lists each). So the room
+  is real, not a set of faults nobody could find.
+- **Speed-up.** Two matched runs at speed-up 1 and 4: the same fault size, the same EKF reaction, the same baseline
+  verdict. The flight path differs by centimetres to 0.8 m, about ten times the difference between two speed-up 4
+  flights. Speed-up 4 stays the default.
+
+### Test split size (decided 2026-11-29, before any test run)
+
+**The test split is doubled: `test` plus `test_ext`, 108 logs, 24 clean, 84 faults.** This is an FD default that Collin
+can override before the test split is generated.
+
+- Why: with 54 logs the GPS and compass classes have 15 and 9 faults, and a class with 9 faults cannot carry a
+  per-class statement. Doubling gives 30 and 18. The 95 % interval of the macro F1 difference narrows from about
+  0.10 to about 0.06 in a rough estimate that is kind to both sizes.
+- What it costs: about 35 more minutes through the job gate, and the agent tool's token cost on 54 more logs. The
+  second cost is the real one. If it is too high, fly `test` alone and say so in the result.
+- How: `test_ext` is registered in `manifest/v3.json` with its own seeds and the same weights. No registered file
+  changes. Generate both with `--allow-test`. Score them together: `--split test,test_ext`.
+- No test run exists. The decision can still change. After the first test run it cannot.
+
+### The bar for version 3 (unchanged, frozen before any test score)
+
+The four conditions in "When does an agent-assisted tool beat the baseline?" apply to version 3 as written: macro F1
+higher by at least 0.10 with a paired bootstrap interval that excludes zero, no more clean runs flagged than the
+baseline, median onset error at most 2 s worse, cost reported. They were not changed after the dev score.
+
+The remaining steps for version 3: build the agent tool on dev; freeze both tools; generate `test` and `test_ext`;
+score both tools once; apply the four conditions.
+
+### Proposal: a sandbox for the agent tool (not built)
+
+The goal is that the agent can read the blinded logs and nothing that reveals the truth.
+
+1. **A blinded copy outside the repository.** A script copies `data/v3/<split>/blind/*.BIN` into a new directory with
+   no path link to the repository, for example `D:\triage-sandbox\<split>-<date>\logs`. The script also writes the
+   class list and the prediction format there, and a file of SHA-256 hashes so the copy can be proven unchanged.
+2. **No read access to the truth.** The agent runs as its own low-privilege user (a separate WSL user, or a
+   container) whose only mounts are the sandbox directory (read-only logs, one writable output directory) and its
+   tools. `C:\sitl-log-triage` is not mounted: no `data/*/labels`, `data/*/raw`, `manifest/`, `reports/`, `results/`,
+   `triage/manifest*.py`, `triage/faults*.py` and no git history. A check at the start of every agent run tries to
+   read a label path and aborts the run if it can.
+3. **No network path to the truth.** The agent process has network access to the model API only. No access to the
+   host file shares.
+4. **Scoring stays outside.** The agent writes `predictions.jsonl`. A person or a separate job copies that one file
+   back and runs `triage.evaluate`. The agent never sees a score of the split it is scored on.
+5. **Proof in the result.** Each scored result records the sandbox path, the hash file, the user the agent ran as,
+   and the output of the label-read check.
+6. **Open points.** Which isolation to use on StarkPC (a WSL user is the smallest step, a container is stronger),
+   and whether the agent may see the dev labels while it is being built (the plan allows it, a second sandbox
+   profile would be needed).
 
 ## Limits of this design
 

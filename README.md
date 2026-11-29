@@ -22,6 +22,8 @@ baseline. Read `FAULTS.md` for the simulator parameters of each fault.
 | `triage/baseline.py`, `triage/logread.py` | The rule-based baseline and its log reader. |
 | `triage/selfreport.py` | A second reference tool. It repeats only the errors that the autopilot itself logged. |
 | `triage/evaluate.py`, `triage/compare.py` | Scoring, the failure report, and the paired comparison of two tools. |
+| `results/` | The committed score tables: `2026-11-29-first-scores.md` (version 2) and `2026-11-29-v3-scores.md` (version 3). |
+| `scripts/netns-run.sh` | Runs a command in a private network namespace. Every version 3 simulator run uses it. |
 | `tests/` | Tests on synthetic fixtures (`tests/synth.py` writes hand-made logs; nothing in it is simulator data). |
 | `data/` (not committed) | `data/<split>/raw`, `data/<split>/blind`, `data/<split>/labels`. |
 | `reports/` (not committed) | Predictions, metrics tables and failure reports. |
@@ -74,9 +76,11 @@ Other commands:
 ```
 python3 -m pytest -q tests                      # the tests (synthetic fixtures only)
 python3 -m triage.manifest --check              # the manifest file equals what the code builds
+python3 -m triage.manifest_v3 --check           # the same for manifest/v3.json
 python3 -m triage.baseline data/pilot/blind/<id>.BIN     # predictions for one log
 python3 -m triage.evaluate --split dev --predictions my-tool.jsonl      # score any tool's predictions
 python3 -m triage.compare --split dev --baseline a.jsonl --candidate b.jsonl
+python3 -m triage.compare --data data/v3 --split test,test_ext --baseline a.jsonl --candidate b.jsonl   # doubled test split
 python3 -m triage.generate --split pilot --reblind       # rewrite blinded logs after a change to the blinding rules
 bash scripts/ps-sitl.sh                         # list running simulators (read-only)
 ```

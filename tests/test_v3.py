@@ -83,6 +83,19 @@ def test_an_unfrozen_manifest_allows_only_the_pilot_split(monkeypatch):
     assert manifest_v3.tag() == "v3" and "dev" in manifest_v3.allowed_splits()
 
 
+def test_scoring_joins_the_two_halves_of_a_doubled_test_split(tmp_path):
+    import json
+
+    from triage import evaluate
+    for split, log_id in (("test", "aaa"), ("test_ext", "bbb")):
+        (tmp_path / split / "labels").mkdir(parents=True)
+        (tmp_path / split / "labels" / f"{log_id}.json").write_text(json.dumps(
+            {"log_id": log_id, "run_id": f"v3-{split}-000", "faults": [], "flight": {"t_arm_s": 1.0, "t_end_s": 60.0}}))
+    labels, blind_dirs = evaluate.load_splits(tmp_path, "test,test_ext")
+    assert sorted(labels) == ["aaa", "bbb"] and len(blind_dirs) == 2
+    assert sorted(evaluate.load_splits(tmp_path, "test")[0]) == ["aaa"]
+
+
 def test_step_profile_has_one_change_out_and_one_back():
     fault = {"params": {"SIM_RC_FAIL": 1}, "duration_s": 10.0}
     assert sitl.fault_events(fault, 50.0, {"SIM_RC_FAIL": 0.0}) == [(50.0, {"SIM_RC_FAIL": 1}), (60.0, {"SIM_RC_FAIL": 0.0})]

@@ -33,6 +33,19 @@ def load_labels(labels_dir):
     return labels
 
 
+def load_splits(data, splits):
+    """Labels of one split, or of several joined by commas ("test,test_ext" is the doubled test split).
+    Returns (labels, [blind directories])."""
+    labels, blind_dirs = {}, []
+    for split in splits.split(","):
+        part = load_labels(Path(data) / split / "labels")
+        if set(part) & set(labels):
+            raise schema.SchemaError(f"log ids repeat across the splits {splits}")
+        labels.update(part)
+        blind_dirs.append(Path(data) / split / "blind")
+    return labels, blind_dirs
+
+
 def window(fault, log_end):
     end = fault["end_s"] if fault.get("end_s") is not None else log_end
     return fault["onset_s"] - PRE_S, end + POST_S
@@ -215,10 +228,13 @@ def failures_markdown(cases, blind_dir, title, limit=12):
     from . import logread  # imported here so the scoring maths has no pymavlink dependency
     logs = {}
 
+    blind_dirs = blind_dir if isinstance(blind_dir, (list, tuple)) else [blind_dir]
+
     def excerpt(log_id, start, end):
-        path = Path(blind_dir) / f"{log_id}.BIN"
-        if not path.exists():
+        paths = [Path(d) / f"{log_id}.BIN" for d in blind_dirs if (Path(d) / f"{log_id}.BIN").exists()]
+        if not paths:
             return "(log file not found)"
+        path = paths[0]
         if log_id not in logs:
             logs[log_id] = logread.load(path)
         return logread.excerpt(logs[log_id], math.floor(start), math.ceil(end))
@@ -250,15 +266,14 @@ def failures_markdown(cases, blind_dir, title, limit=12):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--split", required=True)
+    parser.add_argument("--split", required=True, help="one split, or several joined by commas")
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--data", type=Path, default=REPO / "data")
     parser.add_argument("--out", type=Path, help="output path prefix (default: the predictions path without suffix)")
     args = parser.parse_args(argv)
-    split_dir = args.data / args.split
-    labels = load_labels(split_dir / "labels")
+    labels, blind_dirs = load_splits(args.data, args.split)
     if not labels:
-        print(f"no labels in {split_dir / 'labels'}", file=sys.stderr)
+        print(f"no labels for {args.split} in {args.data}", file=sys.stderr)
         return 2
     predictions = schema.read_predictions(args.predictions)
     metrics, cases = evaluate(labels, predictions)
@@ -269,7 +284,7 @@ def main(argv=None):
                                            encoding="utf-8")
     Path(f"{out}.metrics.md").write_text(table, encoding="utf-8")
     Path(f"{out}.failures.md").write_text(
-        failures_markdown(cases, split_dir / "blind", f"Failure cases: {tool} on the {args.split} split"), encoding="utf-8")
+        failures_markdown(cases, blind_dirs, f"Failure cases: {tool} on the {args.split} split"), encoding="utf-8")
     print(table)
     return 0
 
