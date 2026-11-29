@@ -1,0 +1,35 @@
+{
+ "what": "The frozen LLM triage agent of Stage 3. agent_hash is a SHA-256 over the files below (LF line endings), in this order, each as: name, NUL, SHA-256 of the file.",
+ "agent_hash": "fca1aed942b67f4f15a249c325a704892f247212355efb1ef295c9a0e17c1765",
+ "files": [
+  "prompt.md",
+  "prompt-baseline-addendum.md",
+  "dfl.py",
+  "server.py",
+  "jail.sh",
+  "jail_probe.py",
+  "run_agent.py",
+  "sandbox.py"
+ ],
+ "file_sha256": {
+  "prompt.md": "2c51e46862fb79ef257de141cd6d106689a528f469cd7795633a67b1ee2f4177",
+  "prompt-baseline-addendum.md": "5d657be173d79f2cb902046e59e9e44ac7f42ee4210eca4797514a39e8f9273f",
+  "dfl.py": "17087195f61c1c5558943cbf2c5bc19415ecacc040488cd48ff7f65bcd15078e",
+  "server.py": "172abf9c9a604cea564c608a9a4bfc3ce5e61d2627a20ab49edbe133301b30b6",
+  "jail.sh": "cda0c5703368e712a11a8de745ec9f4c6ae97c870b5f862c3a7de24a07b72d41",
+  "jail_probe.py": "49833e3ce9cdf98cf35e64dcccdbdb749c6720a91bdb5cb1f1183a388237c704",
+  "run_agent.py": "434e9cdb31888642c4cbacf84b086eba7f919577edd676c5afe2928907f239f3",
+  "sandbox.py": "8c53da8030fc6e4970d87314fe669cb51d86d31e1db2a423b99428b6fed5bfec"
+ },
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "cli": "2.1.332 (Claude Code)",
+ "session_timeout_s": 1500,
+ "max_attempts": 2,
+ "variants": {
+  "plain": "llm-agent: tool python only",
+  "baseline": "llm-agent+baseline-tool: tools python and baseline_report, prompt.md plus prompt-baseline-addendum.md"
+ },
+ "developed_on": "version 3 pilot split only (data/v3-cal2/pilot), two prompt rounds",
+ "frozen": "2026-11-29"
+}

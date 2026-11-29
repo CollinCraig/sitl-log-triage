@@ -214,7 +214,7 @@ byte-loss fault levels: 70 % was a total loss, so the levels became 0.3 % to 1.5
 ### Test split size (decided 2026-11-29, before any test run)
 
 **The test split is doubled: `test` plus `test_ext`, 108 logs, 24 clean, 84 faults.** This is an FD default that Collin
-can override before the test split is generated.
+can override before the test split is generated. **Overridden: see "Test split size, final" below.**
 
 - Why: with 54 logs the GPS and compass classes have 15 and 9 faults, and a class with 9 faults cannot carry a
   per-class statement. Doubling gives 30 and 18. The 95 % interval of the macro F1 difference narrows from about
@@ -225,16 +225,50 @@ can override before the test split is generated.
   changes. Generate both with `--allow-test`. Score them together: `--split test,test_ext`.
 - No test run exists. The decision can still change. After the first test run it cannot.
 
+### Test split size, final: 54 logs (chosen by Collin 2026-11-29, before any test run)
+
+**54 chosen by Collin 11-29.** The held-out test set is the registered `test` block alone: 54 logs, 12 clean, 42
+faults. This overrides the doubled split above. `test_ext` stays registered and is **not** generated. Score with
+`--split test`. The cost is the wider interval described above: with 54 logs a true gain of about 0.13 passes
+condition 1 roughly three times in four. No test run existed when this was written.
+
+### Stage 3: the agent tool (rules written 2026-11-29, before any agent dev or test score)
+
+- **The tool.** `agent/` holds an LLM agent: one model session for each log, through the subscription command line
+  tool `claude -p` (no API key, no per-token charge). The model has no built-in tool. Its only tool is a Python
+  session inside a jail that holds that one blinded log (`agent/jail.sh`, `agent/server.py`, `agent/dfl.py`).
+- **Two variants.** `llm-agent` (without the baseline) and `llm-agent+baseline-tool` (the same agent, plus a tool
+  that returns the frozen baseline's output for that log). **The primary comparison for the four conditions is
+  `llm-agent` against `baseline-rules`.** The second variant is reported next to it and gets its own verdict. It
+  answers a different question: does the agent add anything on top of the rules?
+- **Order.** Prompt and tools are developed on the version 3 pilot split only (`data/v3-cal2/pilot`, labels open).
+  Then the agent is frozen: `agent/FROZEN.json` holds a SHA-256 over the prompt, the tool code and the driver (which
+  holds the model id, the effort setting and every command line flag). Then each variant is scored on dev once.
+  Then `test` is generated and each variant is scored on it once. The driver refuses to write a predictions file
+  that already exists and, with `--require-frozen`, refuses to run when the code differs from the frozen hash.
+- **Nothing is retuned** after the dev score or after the test score, whatever the scores are.
+- **One session for each log, one answer.** A second session for a log is allowed only when the first did not
+  finish (command line error, timeout, rate limit, tool server not connected). An answer that finished but cannot
+  be read as the prediction format counts as "no fault reported" and is listed in the result.
+- **Sandbox.** `agent/sandbox.py` builds the copy outside the repository and checks it. `agent/jail_probe.py` runs
+  inside the jail before every run and aborts the run if it can reach anything it should not.
+  `tests/test_agent_sandbox.py` proves both on fixtures. This replaces the proposal below.
+- **What the builder saw.** The builder of the agent read this plan, `FAULTS.md` and the version 3 results file,
+  which describes what the baseline missed on dev. So the agent's prompt was written with knowledge of the fault
+  mechanisms and of the baseline's weak points on dev. The prompt itself holds no counts, no time ranges, no
+  magnitudes and no example from any split (a test checks the wording). The dev score is therefore a little less
+  clean than the test score. The test score is the one that counts.
+
 ### The bar for version 3 (unchanged, frozen before any test score)
 
 The four conditions in "When does an agent-assisted tool beat the baseline?" apply to version 3 as written: macro F1
 higher by at least 0.10 with a paired bootstrap interval that excludes zero, no more clean runs flagged than the
 baseline, median onset error at most 2 s worse, cost reported. They were not changed after the dev score.
 
-The remaining steps for version 3: build the agent tool on dev; freeze both tools; generate `test` and `test_ext`;
-score both tools once; apply the four conditions.
+The remaining steps for version 3: build the agent tool on the pilot split; freeze it; score it on dev once;
+generate `test` (54 logs); score every tool on it once; apply the four conditions.
 
-### Proposal: a sandbox for the agent tool (not built)
+### Proposal: a sandbox for the agent tool (superseded by Stage 3 above; kept for the record)
 
 The goal is that the agent can read the blinded logs and nothing that reveals the truth.
 
