@@ -19,7 +19,7 @@ SIM_Battery.cpp at commit fb773567). See FAULTS.md.
 """
 from .faults import CLASSES, METRES_PER_DEG
 
-CALIBRATION_ROUND = 1
+CALIBRATION_ROUND = 2
 FROZEN = False
 
 # (class, variant) -> {severity: magnitude}. Units are in the comment of each line.
@@ -36,7 +36,7 @@ SEVERITY = {
     ("baro", "drift_one"): {1: 0.15, 2: 0.30, 3: 0.60},      # m/s on one barometer
     ("baro", "freeze_all"): {1: 1, 2: 1, 3: 1},              # both barometers repeat their last value
     ("baro", "freeze_one"): {1: 1, 2: 1, 3: 1},              # one barometer repeats its last value
-    ("vibration", "all"): {1: 1.2, 2: 2.6, 3: 4.0},          # m/s/s on both IMUs
+    ("vibration", "all"): {1: 1.2, 2: 2.1, 3: 4.0},          # m/s/s on both IMUs
     ("vibration", "one_imu"): {1: 2.0, 2: 4.0, 3: 8.0},      # m/s/s on one IMU
     ("battery_sag", "step"): {1: 11.6, 2: 11.2, 3: 10.8},    # V, resting pack voltage steps down
     ("battery_sag", "weak_pack"): {1: 0.60, 2: 0.40, 3: 0.25},  # Ah, capacity left: voltage sags as charge is drawn
