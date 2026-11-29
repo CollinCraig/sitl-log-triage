@@ -1,0 +1,258 @@
+"""Fly one scripted Copter SITL mission and inject one labelled fault.
+
+SITL is started through `scripts/sitl-up` of precision-landing-lab (pinned Copter 4.7.2
+source commit, loopback-only MAVLink, no MAVProxy). That repository is a dependency,
+not a copy: set PLL_DIR to a checkout at PLL_COMMIT.
+
+All times are autopilot boot time in seconds (MAVLink time_boot_ms), the same clock as
+TimeUS in the DataFlash log.
+"""
+import hashlib
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from pymavlink import mavutil
+
+PLL_COMMIT = "a206125b9f09b66d536fde887cad7e8ab346e018"
+PLL_DIR = Path(os.environ.get("PLL_DIR", Path.home() / "sitl-triage-deps" / "precision-landing-lab"))
+SITL_SRC = Path(os.environ.get("SITL_SRC_DIR", Path.home() / "src" / "ardupilot"))
+ENDPOINT = "udpin:127.0.0.1:14550"
+GUIDED, LAND = 4, 9
+FORCE_DISARM = 21196
+
+
+class RunError(Exception):
+    """The run did not produce a usable log."""
+
+
+def check_dependencies():
+    """Return provenance facts, or raise RunError when a dependency is not as pinned."""
+    def git(path, *args):
+        return subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True, check=False).stdout.strip()
+    head = git(PLL_DIR, "rev-parse", "HEAD")
+    if head != PLL_COMMIT:
+        raise RunError(f"precision-landing-lab at {PLL_DIR} is {head or 'missing'}, expected {PLL_COMMIT}")
+    if git(PLL_DIR, "status", "--porcelain", "--untracked-files=no"):
+        raise RunError(f"precision-landing-lab at {PLL_DIR} has local changes")
+    binary = SITL_SRC / "build" / "sitl" / "bin" / "arducopter"
+    if not binary.exists():
+        raise RunError(f"SITL binary not found: {binary}")
+    return {
+        "pll_commit": head,
+        "sitl_src_commit": git(SITL_SRC, "rev-parse", "HEAD"),
+        "sitl_bin_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+    }
+
+
+def wall_power_online():
+    """Ask the precision-landing-lab power guard. Unknown power blocks a run, as it does there."""
+    sys.path.insert(0, str(PLL_DIR))
+    try:
+        from lab.power import default_source
+        source = default_source()
+        try:
+            return getattr(source(), "value", None) == "online"
+        finally:
+            getattr(source, "close", lambda: None)()
+    finally:
+        sys.path.remove(str(PLL_DIR))
+
+
+class Sitl:
+    """One arducopter process started by sitl-up. Stops only the process it started."""
+
+    def __init__(self, workdir, bin_sha256):
+        self.workdir = Path(workdir)
+        self.workdir.mkdir(parents=True, exist_ok=False)
+        env = dict(os.environ, SITL_WORKDIR=str(self.workdir), SITL_SRC_DIR=str(SITL_SRC),
+                   SITL_LOCK_FILE=str(Path.home() / ".cache" / "sitl-triage.lock"),
+                   # The WSL build has its own hash; sitl-up still checks the source commit and copter.parm.
+                   SITL_BIN_SHA256=bin_sha256)
+        self.console = open(self.workdir / "sitl-console.log", "wb")
+        # sitl-up ends with `exec arducopter`, so this PID is the simulator itself.
+        self.process = subprocess.Popen([str(PLL_DIR / "scripts" / "sitl-up")], env=env, stdin=subprocess.DEVNULL,
+                                        stdout=self.console, stderr=subprocess.STDOUT, start_new_session=True)
+
+    def stop(self):
+        if self.process.poll() is None:
+            self.process.send_signal(signal.SIGTERM)
+            try:
+                self.process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        self.console.close()
+
+    def log_file(self):
+        logs = sorted((self.workdir / "logs").glob("*.BIN"))
+        if not logs:
+            raise RunError("SITL wrote no DataFlash log")
+        return logs[-1]
+
+
+class Vehicle:
+    def __init__(self, sitl, stall_s=30.0):
+        self.sitl = sitl
+        self.stall_s = stall_s
+        self.link = mavutil.mavlink_connection(ENDPOINT, source_system=255, source_component=190)
+        self.boot_s = 0.0
+        self.armed = False
+        self.mode = None
+        self.rel_alt = 0.0
+        self.last_rx = time.monotonic()
+        self.last_hb = 0.0
+        self.texts = []
+
+    def pump(self, timeout=0.2, want=None):
+        """Receive one message, keep state current, send the GCS heartbeat. Return the message if it is `want`."""
+        now = time.monotonic()
+        if now - self.last_hb >= 1.0:
+            self.link.mav.heartbeat_send(mavutil.mavlink.MAV_TYPE_GCS, mavutil.mavlink.MAV_AUTOPILOT_INVALID, 0, 0, 0)
+            self.last_hb = now
+        msg = self.link.recv_match(blocking=True, timeout=timeout)
+        if msg is None:
+            if self.sitl.process.poll() is not None:
+                raise RunError(f"SITL exited with code {self.sitl.process.returncode}")
+            if time.monotonic() - self.last_rx > self.stall_s:
+                raise RunError(f"no MAVLink for {self.stall_s:g} s")
+            return None
+        self.last_rx = time.monotonic()
+        kind = msg.get_type()
+        boot_ms = getattr(msg, "time_boot_ms", None)
+        if boot_ms is not None and kind != "BAD_DATA":
+            self.boot_s = max(self.boot_s, boot_ms / 1000.0)
+        if kind == "HEARTBEAT" and msg.get_srcSystem() == 1 and msg.type != mavutil.mavlink.MAV_TYPE_GCS:
+            self.armed = bool(msg.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED)
+            self.mode = msg.custom_mode
+        elif kind == "GLOBAL_POSITION_INT":
+            self.rel_alt = msg.relative_alt / 1000.0
+        elif kind == "STATUSTEXT":
+            self.texts.append((round(self.boot_s, 2), msg.text))
+        return msg if want and kind == want else None
+
+    def wait_until(self, boot_s):
+        while self.boot_s < boot_s:
+            self.pump()
+
+    def sleep(self, seconds):
+        self.wait_until(self.boot_s + seconds)
+
+    def start(self):
+        deadline = time.monotonic() + 60
+        while self.mode is None:
+            self.pump(timeout=0.5)
+            if time.monotonic() > deadline:
+                raise RunError("no heartbeat from SITL")
+        self.link.target_system, self.link.target_component = 1, 1
+        self.link.mav.request_data_stream_send(1, 1, mavutil.mavlink.MAV_DATA_STREAM_ALL, 10, 1)
+        while self.boot_s <= 0:
+            self.pump()
+
+    def get_param(self, name):
+        for _ in range(5):
+            self.link.mav.param_request_read_send(1, 1, name.encode(), -1)
+            end = time.monotonic() + 1.0
+            while time.monotonic() < end:
+                msg = self.pump(timeout=0.1, want="PARAM_VALUE")
+                if msg is not None and msg.param_id == name:
+                    return msg.param_value
+        raise RunError(f"parameter {name} not readable (wrong name for this firmware?)")
+
+    def set_param(self, name, value):
+        for _ in range(5):
+            self.link.mav.param_set_send(1, 1, name.encode(), float(value), mavutil.mavlink.MAV_PARAM_TYPE_REAL32)
+            end = time.monotonic() + 1.0
+            while time.monotonic() < end:
+                msg = self.pump(timeout=0.1, want="PARAM_VALUE")
+                if msg is not None and msg.param_id == name and abs(msg.param_value - value) <= 1e-4 * max(1, abs(value)):
+                    return
+        raise RunError(f"parameter {name} did not accept {value}")
+
+    def command(self, command, *params):
+        params = list(params) + [0] * (7 - len(params))
+        self.link.mav.command_long_send(1, 1, command, 0, *params)
+
+    def set_mode(self, mode):
+        self.link.mav.set_mode_send(1, mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, mode)
+
+    def goto_local(self, north, east, alt):
+        self.link.mav.set_position_target_local_ned_send(
+            0, 1, 1, mavutil.mavlink.MAV_FRAME_LOCAL_NED, 0b0000_1101_1111_1000,
+            north, east, -alt, 0, 0, 0, 0, 0, 0, 0, 0)
+
+
+def fly(run, workdir, provenance, speedup=1, log=print):
+    """Fly the manifest entry `run`. Return (path of the raw .BIN, flight record dict)."""
+    mission, fault = run["mission"], run["fault"]
+    sitl = Sitl(workdir, provenance["sitl_bin_sha256"])
+    record = {"speedup": speedup, "outcome": "incomplete"}
+    try:
+        v = Vehicle(sitl)
+        v.start()
+        for name, value in run["nuisance"].items():
+            v.set_param(name, value)
+        v.set_param("WPNAV_SPEED", mission["speed_cms"])
+        v.set_param("LAND_SPEED", 100)
+        if speedup != 1:
+            v.set_param("SIM_SPEEDUP", speedup)
+        restore = {name: v.get_param(name) for name in (fault["params"] if fault else {})}
+
+        # Arm in GUIDED as soon as the pre-arm checks (EKF, GPS) allow it.
+        deadline = v.boot_s + 120
+        while not v.armed:
+            if v.boot_s > deadline:
+                raise RunError(f"could not arm: {v.texts[-3:]}")
+            v.set_mode(GUIDED)
+            v.sleep(1.0)
+            if v.mode == GUIDED:
+                v.command(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, 1)
+                v.sleep(2.0)
+        t_arm = v.boot_s
+        v.command(mavutil.mavlink.MAV_CMD_NAV_TAKEOFF, 0, 0, 0, 0, 0, 0, mission["alt_m"])
+        log(f"  armed at {t_arm:.1f} s boot time")
+
+        side = mission["side_m"]
+        corners = [(side, 0), (side, side), (0, side), (0, 0)]
+        events = [(t_arm + 12 + i * mission["leg_s"], "leg", i) for i in range(20)]
+        if fault:
+            onset = t_arm + fault["onset_after_arm_s"]
+            events += [(onset, "fault_on", None), (onset + fault["duration_s"], "fault_off", None)]
+        t_land = t_arm + mission["flight_s"]
+        events = sorted(e for e in events if e[0] < t_land)
+
+        for when, kind, arg in events:
+            v.wait_until(when)
+            if kind == "leg":
+                north, east = corners[arg % 4]
+                v.goto_local(north, east, mission["alt_m"])
+            elif kind == "fault_on":
+                record["driver_onset_s"] = round(v.boot_s, 3)
+                for name, value in fault["params"].items():
+                    v.set_param(name, value)
+                log(f"  fault on at {v.boot_s:.1f} s")
+            elif kind == "fault_off":
+                record["driver_end_s"] = round(v.boot_s, 3)
+                for name, value in restore.items():
+                    v.set_param(name, value)
+        v.wait_until(t_land)
+        record["mode_before_land"] = v.mode
+        record["armed_before_land"] = v.armed
+        v.set_mode(LAND)
+        deadline = v.boot_s + 75
+        while v.armed and v.boot_s < deadline:
+            v.pump()
+            if v.mode != LAND:
+                v.set_mode(LAND)
+                v.sleep(0.5)
+        record["outcome"] = "landed" if not v.armed else "forced_disarm"
+        if v.armed:
+            v.command(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, 0, FORCE_DISARM)
+        v.sleep(3.0)
+        record.update(t_arm_s=round(t_arm, 3), t_end_s=round(v.boot_s, 3), statustext=v.texts[-40:])
+    finally:
+        sitl.stop()
+    return sitl.log_file(), record
