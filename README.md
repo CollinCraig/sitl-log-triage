@@ -1,127 +1,347 @@
 # sitl-log-triage
 
-An evaluation of flight-log triage. It injects labelled faults into short ArduPilot Copter SITL flights, keeps the
-ground truth away from the tool under test, and scores how well a tool names the fault and its start time. A simple
-rule-based baseline is included, so a later agent-assisted tool can be measured against it.
+A small benchmark for flight-log triage, and one measured comparison on it.
+
+The benchmark injects one labelled fault into short ArduPilot Copter SITL (simulator) flights, keeps the ground
+truth away from the tool under test, and scores whether a tool names the fault class and its start time. Two
+reference tools are included: a fixed rule set (the baseline) and a floor that only repeats the errors the autopilot
+logged itself. The comparison asks whether an LLM agent that reads the log through one sandboxed Python tool does
+better than the fixed rules, and at what cost.
 
 This repository is tooling only. It contains no flight-control code and it never talks to a real vehicle.
 
-Read `EVAL-PLAN.md` for the question, the splits, the metrics, the leakage rules and what counts as beating the
-baseline. Read `FAULTS.md` for the simulator parameters of each fault.
+## The result in one sentence
 
-## What is here
+This is the wording of the independent audit, unchanged:
+
+> On 54 held-out ArduPilot simulator logs with 42 single injected faults and 12 clean flights, a frozen Claude agent
+> with one blinded-log Python tool scored 0.971 seven-fault-class event macro F1 against 0.606 for the frozen rules, a
+> gain of 0.365 (paired log-bootstrap 95% interval 0.243 to 0.536), and neither flagged a clean flight.
+
+The audit verdict was "sound with caveats". Read the [Caveats](#caveats) section before you quote the number. The
+caveats are part of the result.
+
+## Results on the test split
+
+54 logs: 12 clean, 42 with one fault. Every tool ran once. A prediction is a hit when the class is right and the
+predicted onset lies between 2 s before the true onset and 5 s after the true end. Every other prediction is a false
+report.
+
+| Tool | Macro F1 (seven fault classes) | Hits | Misses | False reports | Clean flights flagged | Median onset error | Wall time per log |
+|---|---|---|---|---|---|---|---|
+| Autopilot self-report (floor) | 0.17 | 4 | 38 | 0 | 0 of 12 | 0.99 s | 0.5 s |
+| Rule baseline | 0.61 | 21 | 21 | 8 | 0 of 12 | 0.36 s | 0.5 s |
+| LLM agent (primary) | 0.97 | 40 | 2 | 0 | 0 of 12 | 0.08 s | 40.6 s |
+| LLM agent with the baseline's output as a second tool (secondary) | 1.00 | 42 | 0 | 0 | 0 of 12 | 0.10 s | 43.6 s |
+
+Per class. Each cell is hits / false reports / F1.
+
+| Fault class | Faults | Self-report (floor) | Rule baseline | LLM agent |
+|---|---|---|---|---|
+| `gps_loss` | 5 | 0 / 0 / 0.00 | 3 / 5 / 0.46 | 4 / 0 / 0.89 |
+| `gps_glitch` | 10 | 1 / 0 / 0.18 | 2 / 0 / 0.33 | 10 / 0 / 1.00 |
+| `baro` | 6 | 0 / 0 / 0.00 | 6 / 3 / 0.80 | 5 / 0 / 0.91 |
+| `compass` | 9 | 0 / 0 / 0.00 | 3 / 0 / 0.50 | 9 / 0 / 1.00 |
+| `vibration` | 5 | 0 / 0 / 0.00 | 3 / 0 / 0.75 | 5 / 0 / 1.00 |
+| `battery_sag` | 4 | 0 / 0 / 0.00 | 1 / 0 / 0.40 | 4 / 0 / 1.00 |
+| `rc_loss` | 3 | 3 / 0 / 1.00 | 3 / 0 / 1.00 | 3 / 0 / 1.00 |
+| All | 42 | 4 / 0 | 21 / 8 | 40 / 0 |
+| Macro F1 | | 0.17 | 0.61 | 0.97 |
+
+Paired bootstrap over logs, 10,000 resamples, test split:
+
+| Comparison | Difference in macro F1 | 95% interval |
+|---|---|---|
+| LLM agent against rule baseline (the registered comparison) | +0.365 | 0.243 to 0.536 |
+| LLM agent with baseline tool against rule baseline | +0.39 | 0.28 to 0.57 |
+| With the baseline tool against without | +0.03 | 0.00 to 0.10 |
+
+The last row does not show that the two agent variants are equal, and it does not measure how repeatable the model
+is.
+
+The two faults the primary agent missed were both the weakest level of their kind: a drift of 0.08 m/s on both
+barometers, and a GPS byte loss of 0.3%.
+
+The dev split (36 logs: 8 clean, 28 faults) gave macro F1 0.18 for the floor, 0.63 for the rules, 0.91 for the agent
+and 1.00 for the agent with the baseline tool. The agent's gain over the rules on dev was 0.28 (95% interval 0.14 to
+0.50). Dev is development evidence, not a held-out result. See the caveats.
+
+Full tables: `results/2026-11-29-stage3-test.md` and `results/2026-11-29-stage3-dev.md`. Earlier stages:
+`results/2026-11-29-first-scores.md` (manifest version 2) and `results/2026-11-29-v3-scores.md` (version 3, rule
+baseline). Those four files are the records written at the time. Where they disagree with this README, this README
+has the wording corrected by the audit.
+
+### The bar, fixed before any test score
+
+`EVAL-PLAN.md` registered four conditions for "the agent beats the baseline" before the baseline was scored:
+
+1. Macro F1 higher by at least 0.10, with a paired bootstrap 95% interval that excludes zero. Result: +0.365,
+   interval 0.243 to 0.536.
+2. No more clean flights flagged than the baseline. Result: 0 of 12 against 0 of 12.
+3. Median onset error at most 2 s worse. Result: 0.08 s against 0.36 s.
+4. Cost stated next to the result. There is no pass mark for cost. Result: see the next section.
+
+### Cost
+
+| Per log, test split | LLM agent | Rule baseline |
+|---|---|---|
+| Wall time, mean | 40.6 s | 0.5 s |
+| Input tokens, all kinds | 77,255 (63,065 read from cache, 14,178 written to cache, 13 uncached) | none |
+| Output tokens | 3,155 | none |
+| Tool calls, mean | 5.9 | none |
+
+That is about 41 s and about 80,000 tokens for each log. The runs went through the Claude Code command line tool, and
+its output recorded subscription use, not metered API use. There is no billing evidence either way, so this
+repository makes no statement about what was charged. The tool reported a list-price equivalent of about 0.19 USD
+for each log.
+
+## Caveats
+
+These come from the independent audit and from the limits recorded during the work.
+
+1. **A simulator benchmark, not real flights.** One vehicle (an ArduPilot Copter 4.7.2 SITL quadcopter) flew a
+   short square mission. Each log has zero or one temporary fault, injected in a narrow time window. The clean
+   flights contain few difficult manoeuvres. Performance on real flights, on simultaneous faults and on faults that
+   persist was not measured.
+2. **Simulator faults are tidy.** Many faults end with a sharp return step. The weak-pack battery fault resets the
+   charge, which steps the voltage at its start and end. Horizontal GPS position has no ordinary noise. These
+   signatures make diagnosis easier than it would be on a real vehicle.
+3. **The comparator is a specific, older rule set.** The rules were written and frozen on the earlier, easier
+   manifest version 2. Version 3 fault difficulty was then calibrated against those rules, with a target of rule
+   baseline macro F1 between 0.5 and 0.7 on the pilot split. The result shows a gain against that implementation on
+   fresh flights from a known generator. A rule set retuned for version 3 would close some of the gap. That
+   comparison was not run.
+4. **Dev was development-informed.** Before the agent prompt was written, its builder had seen 15 labelled dev
+   misses of the baseline, with run ids, magnitudes, signal traces and three false reports. The prompt asks for
+   checks that address those known failure modes (GPS position against speed, stale redundant readings, onset
+   against return steps). The pilot split also supplied direct examples. How much dev exposure contributed cannot be
+   measured. The dev score is descriptive only.
+5. **Test faults overlap pilot and dev in kind.** 31 of the 42 test faults reuse a combination of class, variant and
+   severity that also appears in pilot or dev. The planned test design was in the repository while the agent was
+   built. The test flights and model sessions were held out, and the audit found no evidence that test answers
+   entered the prompt. Shared fault mechanisms still limit any claim of independent replication or of
+   generalisation to new kinds of failure.
+6. **What the headline number measures.** Macro F1 is the mean F1 over the seven fault classes. It does not include
+   a "none" class. Clean flights are measured separately: 0 of 12 were flagged. That is an observation on 12
+   flights, and the Wilson 95% upper bound on the false alarm rate is about 24%. As a sensitivity check, the audit
+   added an eighth "no fault" class: agent 0.965 against rules 0.600, gain 0.365 (95% interval 0.248 to 0.522).
+7. **Small numbers.** There are 3 to 10 test faults in a class. Per-class numbers are a rough guide. Only the
+   overall numbers carry weight.
+8. **Onset error.** The median absolute onset error of 0.08 s (0.0795 s) covers the 40 matched events only, under
+   the registered window, which is permissive (from 2 s before the true onset to 5 s after the true end). The
+   largest error on a matched event was 4.46 s.
+9. **Cost and billing.** About 41 s and about 80,000 tokens for each log (77,255 input tokens including cache reads
+   and writes, 3,155 output), against 0.5 s for the rules. The usage is recorded as command line subscription use.
+   The earlier results files say that no money was charged. That goes beyond the billing evidence available.
+10. **The interval holds the model's answers fixed.** The bootstrap resamples the 54 flights and reuses each saved
+    answer. It does not cover a rerun of the model, another simulator or real vehicles. There is one retained pass
+    for each frozen variant on each split. Run-to-run spread was not measured.
+11. **"Nothing was changed after any score" needs three qualifications.** No committed change to the agent, the
+    model setting, the rule thresholds, the scorer or the manifest follows the agent freeze. Before the freeze:
+    the scorer and the comparison command were changed once after baseline scores existed, to load joined splits
+    (the audit found matching, F1 and bootstrap arithmetic unchanged in that diff); version 3 was calibrated in two
+    pilot rounds; and the agent prompt went through two pilot rounds.
+12. **Redundant sensors are not identical in the simulator.** An earlier results file says they are. The audit
+    measured the 12 clean test flights: magnetometer X matched on all 10,690 sample pairs, but barometer altitude
+    differed on 10,653 of 10,690 pairs and IMU acceleration X on all 26,718. A nonzero difference is normal for
+    those channels. Small, regular differences can still make a partial fault stand out.
+13. **One correction to the leakage account.** In one dev session of the secondary variant, the model searched the
+    parameter records for a battery parameter. The search was not empty, as first reported: it returned the
+    ordinary `BATT_CAPACITY=3300` and a battery series. It returned no simulator parameter, and the same capacity
+    value is in all 90 dev and test logs. No test session made such a search.
+14. **What the model could see.** Each session saw the split name, the variant name and its own opaque log id in
+    its working directory path. Every tool can tell that a log comes from a simulator.
+15. **Limits of the provenance.** The freeze hash pins the local prompt, tool code and driver, and the requested
+    model id. It does not pin the provider's model weights. The command line tool ran as the normal Windows user:
+    the isolation rests on the model having no tool except the jailed one, not on a separate account. The audit
+    checked the retained session transcripts and found one first-attempt session for each log and variant, with no
+    retry. Those local records are mutable. They cannot certify how many times a deterministic scorer was run, or
+    rule out a run that left no record.
+16. **What is not in this repository.** The raw logs, the blinded logs and the session transcripts are held back
+    (see below). A reader can rescore the saved predictions against the labels, and can check the commit order,
+    but cannot repeat the audit's transcript and byte-level blinding checks from this repository alone.
+
+## What is in this repository
 
 | Path | What it is |
 |---|---|
-| `manifest/v2.json` | The registered plan: every run of every split with its seed, fault, wind and mission. `v1.json` is the first plan, kept for the record (see `EVAL-PLAN.md`). |
-| `triage/faults.py`, `triage/manifest.py` | The fault catalogue and the code that builds the manifest from one master seed. |
-| `triage/faults_v3.py`, `triage/manifest_v3.py`, `manifest/v3*.json` | Version 3, the harder dataset: weaker, gradual and partial faults, GPS and battery noise. `v3-calN.json` are the calibration rounds, `v3.json` is the frozen plan. See `EVAL-PLAN.md`. |
-| `triage/sitl.py`, `triage/generate.py` | Fly a run in SITL, inject the fault, write the raw log, the blinded log and the label. |
-| `triage/dflog.py` | Byte-level log tools: read the fault times from the raw log, write the blinded copy. |
-| `triage/schema.py` | The fixed prediction format every tool writes. |
-| `triage/baseline.py`, `triage/logread.py` | The rule-based baseline and its log reader. |
-| `triage/selfreport.py` | A second reference tool. It repeats only the errors that the autopilot itself logged. |
-| `triage/evaluate.py`, `triage/compare.py` | Scoring, the failure report, and the paired comparison of two tools. |
-| `agent/` | The LLM triage agent (Stage 3) and its sandbox: `run_agent.py` (driver, Windows Python), `sandbox.py` (builds and checks the blinded copy outside the repository), `jail.sh` and `jail_probe.py` (the bubblewrap jail in WSL and its self-test), `server.py` and `dfl.py` (the model's one tool: Python over one log), `prompt.md`, `FROZEN.json` (the frozen hash). |
-| `results/` | The committed score tables: `2026-11-29-first-scores.md` (version 2), `2026-11-29-v3-scores.md` (version 3 baseline), `2026-11-29-stage3-dev.md` and `2026-11-29-stage3-test.md` (the LLM agent). |
-| `scripts/netns-run.sh` | Runs a command in a private network namespace. Every version 3 simulator run uses it. |
-| `tests/` | Tests on synthetic fixtures (`tests/synth.py` writes hand-made logs; nothing in it is simulator data). |
-| `data/` (not committed) | `data/<split>/raw`, `data/<split>/blind`, `data/<split>/labels`. |
-| `reports/` (not committed) | Predictions, metrics tables and failure reports. |
+| `EVAL-PLAN.md` | The registered plan: question, splits, metrics, leakage rules, the bar, and the status notes written at each stage. |
+| `FAULTS.md` | The simulator parameters of each fault. |
+| `manifest/` | The registered run lists. `v3.json` is the frozen plan for the result above (pilot, dev, test and an unflown reserve block `test_ext`). `v3-cal1.json` and `v3-cal2.json` are the calibration rounds. `v1.json` and `v2.json` are the earlier, easier versions. |
+| `triage/faults*.py`, `triage/manifest*.py` | The fault catalogue and the code that builds each manifest from one master seed. |
+| `triage/sitl.py`, `triage/generate.py`, `triage/dflog.py` | The generator: fly a run in SITL, inject the fault, write the raw log, the blinded log and the label. |
+| `triage/baseline.py`, `triage/logread.py` | The rule baseline and its log reader. Thresholds unchanged since commit `b7c72b0`. |
+| `triage/selfreport.py` | The floor: repeats only the errors the autopilot logged. |
+| `triage/schema.py` | The prediction format every tool writes. |
+| `triage/evaluate.py`, `triage/compare.py` | The scorer, the failure report and the paired bootstrap comparison. |
+| `agent/` | The LLM agent and its sandbox: prompt, tool code, driver, and `FROZEN.json`. |
+| `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
+| `results/` | The score tables as written at each stage. |
+| `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
+| `tests/` | 54 tests on synthetic fixtures. `tests/synth.py` writes hand-made logs. Nothing in it is simulator data. |
 
-## Requirements
+### What is held back, and why
 
-- WSL Ubuntu 22.04 with Python 3.10, `pymavlink`, `numpy`, `pytest`.
-- ArduPilot at `~/src/ardupilot`, commit `fb773567` (Copter 4.7.2), with a built `build/sitl/bin/arducopter`.
-- `precision-landing-lab` at `~/sitl-triage-deps/precision-landing-lab`, commit `a206125b`, with no local changes.
-  This project uses its pinned launcher `scripts/sitl-up` and its wall-power check `lab/power.py`. It does not copy
-  them. `PLL_DIR` and `SITL_SRC_DIR` override the two paths.
+- **Raw and blinded `.BIN` logs.** Each log is about 6 MB to 10 MB. The blinded dev and test logs alone are about
+  530 MB. They are not in the repository. The regeneration commands are below. A seed fixes the plan of a run, not
+  the physics, so a regenerated flight is close to the original but not identical, and it gets a new opaque id.
+- **Model session transcripts and sandbox run records.** About 1.4 GB, with local paths in them. Not published.
+- **Failure reports** (`*.failures.md`). They need the blinded logs. `python3 -m triage.evaluate` rebuilds them when
+  the logs are present.
 
-## Use
+The published prediction files are the saved ones with two fields replaced in each agent line:
+`agent.context.cwd` keeps the run directory name but not the local sandbox root, and
+`agent.context.memory_paths` (a path under the local user profile) is redacted. Nothing else differs. Scoring the
+published files reproduces the saved metrics exactly.
 
-All commands run in WSL from the repository directory (`/mnt/c/sitl-log-triage`).
+Some files still name local defaults, for example `D:/triage-sandbox` in `agent/sandbox.py`. The eight files under
+the freeze hash are byte-identical to what was run, so they were not edited for publication.
+`TRIAGE_SANDBOX_ROOT` overrides the sandbox location.
 
-Generate a split (the one command; it resumes after an interruption):
+The git history is unchanged. The order of the commits is the evidence for what was registered before what was
+scored. In `EVAL-PLAN.md`, "FD default" means a default chosen by the coordinating AI agent, which Collin could
+override.
+
+## The agent design and the sandbox
+
+- **One model session for each log.** The driver (`agent/run_agent.py`) starts the Claude Code command line tool
+  once for each blinded log (`claude -p`) and reads one JSON answer in the prediction format.
+- **One tool.** The model has no built-in tool: no file reading, no shell, no web. Its only tool is `python`, a
+  Python session with that one log already loaded as arrays (`agent/server.py`, `agent/dfl.py`). The reader is
+  generic. It holds no thresholds and no fault rules. The model writes its own analysis code, about 6 tool calls for
+  each log.
+- **The prompt** (`agent/prompt.md`) has the seven class names with a one-line meaning each, the rule that a false
+  alarm is as bad as a miss, a screening list of sensor groups, and two physics notes added after the first pilot
+  round. It has no counts, no time ranges, no magnitudes and no example from any split. A test checks the wording.
+- **The secondary variant** adds a second tool, `baseline_report`, which returns what the rule baseline said about
+  that log, and one prompt paragraph (`agent/prompt-baseline-addendum.md`).
+- **Model.** `claude-opus-5-5`, effort medium, through Claude Code 2.1.332.
+- **Frozen hash.** `fca1aed942b67f4f15a249c325a704892f247212355efb1ef295c9a0e17c1765`, in `agent/FROZEN.json`,
+  committed in `58ad4a9` before any dev or test score. It is a SHA-256 over the two prompt files, `dfl.py`,
+  `server.py`, `jail.sh`, `jail_probe.py`, `run_agent.py` and `sandbox.py`. The driver holds the model id, the
+  effort setting and every command line flag, so a change to any of them changes the hash. Every dev and test
+  prediction carries the first 16 characters. `python agent/freeze.py --check` compares the code with the record.
+
+The sandbox, layer by layer:
+
+| Layer | What it does |
+|---|---|
+| A copy outside the repository | `agent/sandbox.py` copies the blinded logs of one split to a new directory outside the repository, with the tool code and a file of SHA-256 hashes, and checks that nothing else is there. |
+| No built-in tools | The command line tool runs with `--tools ""`, `--strict-mcp-config`, `--setting-sources ""`, `--disable-slash-commands` and permission mode `dontAsk`. |
+| A jail for the one tool | The Python tool runs in WSL inside bubblewrap (`agent/jail.sh`). The jail holds the system `/usr` (read-only), the tool code and one blinded log. It has no Windows drive mount, no repository, no labels, no home directory, and its own empty network namespace. |
+| An empty working directory | Each session starts in a new empty directory, so no project instruction file or memory loads. |
+| A probe before every run | `agent/jail_probe.py` runs inside the jail first. It tries paths that hold the truth, lists every file it can see, tries to write to the log, and tries network connections. The run aborts if anything is reachable. |
+| Scoring outside | Only `triage.evaluate` reads labels. It runs after the agent has finished. |
+
+`tests/test_agent_sandbox.py` (16 tests) checks the sandbox copy and the jail on fixtures. Blinding removes the
+simulator-truth records and every `SIM_` parameter record from a log. Blinded logs are named by a random 12-hex id
+with no link to the run, the seed or the fault.
+
+## How to reproduce
+
+### Requirements
+
+- Linux or WSL (the work used Ubuntu 22.04) with Python 3.10, `pymavlink`, `numpy` and `pytest`.
+- For generation: ArduPilot at `~/src/ardupilot`, commit `fb773567` (Copter 4.7.2), with a built
+  `build/sitl/bin/arducopter`; and the separate `precision-landing-lab` repository at
+  `~/sitl-triage-deps/precision-landing-lab`, commit `a206125b`, with no local changes. The generator uses that
+  repository's pinned simulator launcher (`scripts/sitl-up`) and its wall-power check (`lab/power.py`) and does not
+  copy them. `SITL_SRC_DIR` and `PLL_DIR` override the two paths. Without that repository the generator does not
+  run.
+- For the agent: Windows with WSL and bubblewrap, and the Claude Code command line tool logged in with a
+  subscription. The driver refuses to run when an API key is set.
+
+### Check the published numbers without a simulator or a model
+
+From the repository directory:
 
 ```
-scripts/gen-dataset.sh pilot
+python3 -m pytest -q tests
+python3 -m triage.manifest_v3 --check
+python3 agent/freeze.py --check
+python3 -m triage.evaluate --data published/v3 --split test --predictions published/v3/test/predictions/agent-plain.jsonl --out /tmp/agent-plain
+python3 -m triage.evaluate --data published/v3 --split test --predictions published/v3/test/predictions/baseline.jsonl --out /tmp/baseline
+python3 -m triage.compare --data published/v3 --split test --baseline published/v3/test/predictions/baseline.jsonl --candidate published/v3/test/predictions/agent-plain.jsonl
 ```
 
-On StarkPC run the same command through the job gate, from Git Bash:
+The other prediction files are `selfreport.jsonl` and `agent-baseline.jsonl`. Use `--split dev` and
+`published/v3/dev` for the dev split. Without the blinded logs the failure report says "(log file not found)" in
+place of each log excerpt. The metrics are not affected.
 
-```
-MSYS_NO_PATHCONV=1 python 'D:\studio\bin\job_gate.py' run --kind cpu --class P3 --max-minutes 120 \
-  --owner sitl-triage --wait -- wsl.exe -d Ubuntu-22.04 -- bash /mnt/c/sitl-log-triage/scripts/gen-dataset.sh pilot
-```
-
-Version 3 uses its own script. It flies each run in a private network namespace and refuses to start when the
-manifest or `triage/` is not committed. Data goes to `data/<tag>/<split>`, where the tag is `v3-calN` or `v3`:
+### Generate the logs
 
 ```
 scripts/gen-dataset-v3.sh pilot
-scripts/run-eval.sh pilot baseline v3-cal1     # third argument: the tag
+scripts/gen-dataset-v3.sh dev
+scripts/gen-dataset-v3.sh test --allow-test
 ```
 
-Run the baseline on a split and score it:
+Each command flies the registered runs of that split in a private network namespace (`scripts/netns-run.sh`) and
+resumes after an interruption. A run takes about 35 s at the default simulator speed-up of 4. Output goes to
+`data/v3/<split>/raw`, `data/v3/<split>/blind` and `data/v3/<split>/labels`. The generator refuses to run when the
+manifest or `triage/` has uncommitted changes, and refuses the test split without `--allow-test`.
+
+The registered test split has been used once as a held-out set. Flying it again gives new flights of the same
+plan, not a new held-out set. For a fresh held-out score, use the reserve block `test_ext` (registered, never
+flown) or a manifest from a new master seed.
+
+### Run the reference tools and score them
 
 ```
-scripts/run-eval.sh pilot
-scripts/run-eval.sh pilot selfreport      # the same for the autopilot self-report tool
+scripts/run-eval.sh test baseline v3
+scripts/run-eval.sh test selfreport v3
 ```
 
-This writes `reports/pilot/baseline.jsonl` (predictions), `baseline.metrics.md` (the table), `baseline.metrics.json`
-and `baseline.failures.md` (worst misses and false alarms with log excerpts).
+This writes predictions, a metrics table, a metrics JSON file and a failure report to `reports/v3/test/`.
 
-Other commands:
+### Run the agent
 
-```
-python3 -m pytest -q tests                      # the tests (synthetic fixtures only)
-python3 -m triage.manifest --check              # the manifest file equals what the code builds
-python3 -m triage.manifest_v3 --check           # the same for manifest/v3.json
-python3 -m triage.baseline data/pilot/blind/<id>.BIN     # predictions for one log
-python3 -m triage.evaluate --split dev --predictions my-tool.jsonl      # score any tool's predictions
-python3 -m triage.compare --split dev --baseline a.jsonl --candidate b.jsonl
-python3 -m triage.compare --data data/v3 --split test,test_ext --baseline a.jsonl --candidate b.jsonl   # doubled test split
-python3 -m triage.generate --split pilot --reblind       # rewrite blinded logs after a change to the blinding rules
-bash scripts/ps-sitl.sh                         # list running simulators (read-only)
-```
-
-A run takes about 35 s at the default simulator speed-up of 4 (`SITL_TRIAGE_SPEEDUP=1` flies in real time).
-
-## The LLM agent
-
-From Git Bash on StarkPC, in the repository directory. It uses the subscription login of the `claude` command line
-tool and refuses to run when an API key is set.
+From Git Bash on Windows, in the repository directory:
 
 ```
-python agent/run_agent.py --require-frozen --blind data/v3/dev/blind --name dev --variant plain     --out reports/v3/dev/agent-plain.jsonl
-python agent/run_agent.py --require-frozen --blind data/v3/dev/blind --name dev --variant baseline     --baseline reports/v3/dev/baseline.jsonl --out reports/v3/dev/agent-baseline.jsonl
-python agent/freeze.py --check          # the code still equals agent/FROZEN.json
+python agent/run_agent.py --require-frozen --blind data/v3/test/blind --name test --variant plain --out reports/v3/test/agent-plain.jsonl
+python agent/run_agent.py --require-frozen --blind data/v3/test/blind --name test --variant baseline --baseline reports/v3/test/baseline.jsonl --out reports/v3/test/agent-baseline.jsonl
 ```
 
-Each run builds a new directory under `D:	riage-sandbox` with a copy of the blinded logs and the tool code, checks
-it, runs the jail self-test, and then starts one model session for each log. The model has no built-in tool. Its only
-tool runs in a jail that holds one log and has no network. The driver refuses to overwrite a predictions file: a
-split is scored once. `EVAL-PLAN.md` ("Stage 3") has the rules.
+Each run builds a new sandbox directory, checks it, runs the jail probe, and then starts one model session for each
+log. The driver refuses to overwrite a predictions file. A rerun uses whatever the provider serves under the same
+model id, so it will not reproduce the saved answers exactly.
 
-## How a triage tool plugs in
+### Score the agent
 
-1. Give the tool a copy of `data/<split>/blind/` and nothing else from this repository.
+```
+python3 -m triage.evaluate --data data/v3 --split test --predictions reports/v3/test/agent-plain.jsonl
+python3 -m triage.compare --data data/v3 --split test --baseline reports/v3/test/baseline.jsonl --candidate reports/v3/test/agent-plain.jsonl
+```
+
+### Plug in another tool
+
+1. Give the tool a copy of `data/<tag>/<split>/blind/` and nothing else from this repository.
 2. The tool writes one JSON line for each log in the format of `triage/schema.py`.
 3. Score the file with `python3 -m triage.evaluate`.
 
-The tool must never see `data/<split>/labels`, `data/<split>/raw`, `manifest/` or `reports/`. See "What a tool
-receives, and what it must never see" in `EVAL-PLAN.md`.
+The tool must never see labels, raw logs, `manifest/`, `published/`, `results/` or `reports/`.
 
 ## Safety notes for the simulator
 
-- The generator starts the simulator on a private loopback UDP port (14650 to 14699) that it first proves is unused.
-  It takes the pinned command from `sitl-up --print`, which runs every pin check, and changes only the port.
-  Reason: `sitl-up` itself always uses port 14550. On 2026-11-29 an early test of this generator on port 14550
-  sent its commands to another job's simulator that was live on the same port. The private port and a check that
-  only one MAVLink peer ever appears prevent that.
+- Every version 3 run flies in a private network namespace with its own loopback. Nothing outside it can reach the
+  simulator. The generator also uses a private loopback UDP port (14650 to 14699) that it first proves unused.
+  Reason: the pinned launcher always uses port 14550, and an early test of this generator on that port sent its
+  commands to another simulator that was live on the same machine.
 - The generator stops only the simulator process that it started.
-- The WSL build of the simulator has a different binary hash from the pinned one, so the generator passes its hash to
-  `sitl-up`, which prints a warning. The source commit and the defaults file are still checked. Each label records
-  the hash.
-- The generator does not start when the precision-landing-lab power check cannot confirm wall power.
+- The generator does not start when the wall-power check cannot confirm wall power.
+
+## Authorship and review
+
+- This project was built with AI coding agents under the direction of Collin Craig. He directed the work, chose the
+  size of the test split and approved the publication. The agents wrote the code, ran the simulator, wrote the
+  prompt and wrote the reports.
+- The model evaluated as the triage agent is `claude-opus-5-5`.
+- The evaluation was independently audited before publication by a separate AI agent (Codex) that had no part in
+  building it. It rescored the saved predictions with its own code, recomputed the freeze hashes, checked the
+  blinding of all 90 dev and test logs at byte level, and read the retained session records. Its verdict was
+  "sound with caveats". The one-sentence result and the caveats above follow that audit.
+
+## Licence
+
+MIT. See `LICENSE`.

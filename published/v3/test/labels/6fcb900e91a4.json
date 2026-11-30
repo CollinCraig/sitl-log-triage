@@ -1,0 +1,243 @@
+{
+ "schema": "sitl-triage/label/v1",
+ "log_id": "6fcb900e91a4",
+ "run_id": "v3-test-012",
+ "split": "test",
+ "seed": 403248248,
+ "manifest_version": 3,
+ "manifest_tag": "v3",
+ "faults": [
+  {
+   "fault_class": "vibration",
+   "variant": "all",
+   "severity": 2,
+   "params": {
+    "SIM_VIB_FREQ_X": 220,
+    "SIM_VIB_FREQ_Y": 220,
+    "SIM_VIB_FREQ_Z": 220,
+    "SIM_ACC1_RND": 2.1,
+    "SIM_ACC2_RND": 2.1
+   },
+   "profile": "step",
+   "detail": "220 Hz, IMU 1 and 2",
+   "magnitude": 2.1,
+   "onset_s": 73.064,
+   "end_s": 87.112,
+   "duration_s": 14.048
+  }
+ ],
+ "nuisance": {
+  "SIM_WIND_SPD": 6.3,
+  "SIM_WIND_DIR": 255,
+  "SIM_WIND_TURB": 1.4,
+  "SIM_BARO_RND": 0.2,
+  "SIM_BAR2_RND": 0.2,
+  "SIM_GPS1_NOISE": 0.49,
+  "SIM_GPS1_NUMSATS": 12,
+  "SIM_GPS1_ACC": 0.48,
+  "SIM_GPS1_BYTELOS": 0.059,
+  "SIM_BATT_CAP_AH": 3.9
+ },
+ "mission": {
+  "alt_m": 20,
+  "side_m": 15,
+  "speed_cms": 500,
+  "leg_s": 10,
+  "flight_s": 66
+ },
+ "flight": {
+  "speedup": 4,
+  "outcome": "landed",
+  "restore": {
+   "SIM_VIB_FREQ_X": 0.0,
+   "SIM_VIB_FREQ_Y": 0.0,
+   "SIM_VIB_FREQ_Z": 0.0,
+   "SIM_ACC1_RND": 0.0,
+   "SIM_ACC2_RND": 0.0
+  },
+  "driver_onset_s": 73.054,
+  "driver_end_s": 87.054,
+  "mode_before_land": 4,
+  "armed_before_land": true,
+  "t_arm_s": 52.054,
+  "t_end_s": 140.954,
+  "statustext": [
+   [
+    4.35,
+    "EKF3 IMU0 initialised"
+   ],
+   [
+    4.35,
+    "EKF3 IMU1 initialised"
+   ],
+   [
+    4.35,
+    "AHRS: EKF3 active"
+   ],
+   [
+    5.75,
+    "EKF3 IMU0 tilt alignment complete"
+   ],
+   [
+    5.75,
+    "EKF3 IMU1 tilt alignment complete"
+   ],
+   [
+    5.85,
+    "EKF3 IMU0 MAG0 initial yaw alignment complete"
+   ],
+   [
+    5.85,
+    "EKF3 IMU1 MAG0 initial yaw alignment complete"
+   ],
+   [
+    7.15,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    7.15,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    9.75,
+    "GPS 1: probing for u-blox at 230400 baud"
+   ],
+   [
+    9.75,
+    "GPS 1: detected u-blox"
+   ],
+   [
+    10.25,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    10.25,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    13.35,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    13.35,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    16.35,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    16.35,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.45,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    19.45,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.95,
+    "EKF3 IMU0 origin set"
+   ],
+   [
+    19.95,
+    "Field Elevation Set: 584m"
+   ],
+   [
+    20.15,
+    "EKF3 IMU1 origin set"
+   ],
+   [
+    22.45,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    22.45,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    25.55,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    28.55,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    30.35,
+    "PreArm: Need Position Estimate"
+   ],
+   [
+    31.55,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    34.65,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    37.75,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    40.85,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    41.75,
+    "EKF3 IMU0 is using GPS"
+   ],
+   [
+    41.75,
+    "EKF3 IMU1 is using GPS"
+   ],
+   [
+    43.95,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    47.05,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    50.05,
+    "Arming motors"
+   ],
+   [
+    55.75,
+    "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    55.75,
+    "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    135.95,
+    "SIM Hit ground at 1.033168 m/s"
+   ],
+   [
+    137.85,
+    "Disarming motors"
+   ]
+  ],
+  "wall_s": 37.2
+ },
+ "provenance": {
+  "pll_commit": "a206125b9f09b66d536fde887cad7e8ab346e018",
+  "sitl_src_commit": "fb773567896014da007bca58358704d4a0d8516f",
+  "sitl_bin_sha256": "1967cf70f01aac255499791d5d85d06ded6790dfb2e1c9ba00c41db259b35475",
+  "generator_commit": "c1b4ae07b314de7577fe7bd7dc245ca5886d63cd"
+ },
+ "blinding": {
+  "dropped": {
+   "parm": 379,
+   "truth": 55943,
+   "truth_format": 4
+  },
+  "raw_bytes": 9789440,
+  "blind_bytes": 6494368
+ }
+}

@@ -1,0 +1,235 @@
+{
+ "schema": "sitl-triage/label/v1",
+ "log_id": "fe39ff1d3cd7",
+ "run_id": "v3-dev-032",
+ "split": "dev",
+ "seed": 2799059107,
+ "manifest_version": 3,
+ "manifest_tag": "v3",
+ "faults": [
+  {
+   "fault_class": "baro",
+   "variant": "drift_one",
+   "severity": 2,
+   "params": {
+    "SIM_BARO_DRIFT": -0.3
+   },
+   "profile": "step",
+   "detail": "barometer 1",
+   "magnitude": 0.3,
+   "onset_s": 74.139,
+   "end_s": 82.747,
+   "duration_s": 8.607
+  }
+ ],
+ "nuisance": {
+  "SIM_WIND_SPD": 5.0,
+  "SIM_WIND_DIR": 225,
+  "SIM_WIND_TURB": 0.2,
+  "SIM_BARO_RND": 0.2,
+  "SIM_BAR2_RND": 0.2,
+  "SIM_GPS1_NOISE": 0.12,
+  "SIM_GPS1_NUMSATS": 10,
+  "SIM_GPS1_ACC": 0.41,
+  "SIM_GPS1_BYTELOS": 0.029,
+  "SIM_BATT_CAP_AH": 5.7
+ },
+ "mission": {
+  "alt_m": 10,
+  "side_m": 25,
+  "speed_cms": 800,
+  "leg_s": 10,
+  "flight_s": 60
+ },
+ "flight": {
+  "speedup": 4,
+  "outcome": "landed",
+  "restore": {
+   "SIM_BARO_DRIFT": 0.0
+  },
+  "driver_onset_s": 74.132,
+  "driver_end_s": 82.731,
+  "mode_before_land": 4,
+  "armed_before_land": true,
+  "t_arm_s": 48.332,
+  "t_end_s": 127.131,
+  "statustext": [
+   [
+    3.73,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    4.43,
+    "EKF3 IMU0 initialised"
+   ],
+   [
+    4.43,
+    "EKF3 IMU1 initialised"
+   ],
+   [
+    4.43,
+    "AHRS: EKF3 active"
+   ],
+   [
+    5.73,
+    "EKF3 IMU0 tilt alignment complete"
+   ],
+   [
+    5.73,
+    "EKF3 IMU1 tilt alignment complete"
+   ],
+   [
+    5.83,
+    "EKF3 IMU0 MAG0 initial yaw alignment complete"
+   ],
+   [
+    5.83,
+    "EKF3 IMU1 MAG0 initial yaw alignment complete"
+   ],
+   [
+    6.73,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    6.73,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    9.73,
+    "GPS 1: probing for u-blox at 230400 baud"
+   ],
+   [
+    9.73,
+    "GPS 1: detected u-blox"
+   ],
+   [
+    9.83,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    9.83,
+    "Arm: GPS 1: Bad fix"
+   ],
+   [
+    12.83,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    12.83,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    15.83,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    15.83,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    18.93,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    18.93,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.93,
+    "EKF3 IMU0 origin set"
+   ],
+   [
+    20.03,
+    "Field Elevation Set: 584m"
+   ],
+   [
+    20.13,
+    "EKF3 IMU1 origin set"
+   ],
+   [
+    21.93,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    21.93,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    25.03,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    28.03,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    30.43,
+    "PreArm: Need Position Estimate"
+   ],
+   [
+    31.13,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    34.13,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    37.23,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    40.23,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    41.73,
+    "EKF3 IMU0 is using GPS"
+   ],
+   [
+    41.73,
+    "EKF3 IMU1 is using GPS"
+   ],
+   [
+    43.33,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    46.33,
+    "Arming motors"
+   ],
+   [
+    52.03,
+    "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    52.03,
+    "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    121.63,
+    "SIM Hit ground at 0.994337 m/s"
+   ],
+   [
+    123.43,
+    "Disarming motors"
+   ]
+  ],
+  "wall_s": 33.8
+ },
+ "provenance": {
+  "pll_commit": "a206125b9f09b66d536fde887cad7e8ab346e018",
+  "sitl_src_commit": "fb773567896014da007bca58358704d4a0d8516f",
+  "sitl_bin_sha256": "1967cf70f01aac255499791d5d85d06ded6790dfb2e1c9ba00c41db259b35475",
+  "generator_commit": "e6e703a2a872ea952da2f274273155c6b048231f"
+ },
+ "blinding": {
+  "dropped": {
+   "parm": 359,
+   "truth": 50297,
+   "truth_format": 4
+  },
+  "raw_bytes": 8806400,
+  "blind_bytes": 5843210
+ }
+}

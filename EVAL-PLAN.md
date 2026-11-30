@@ -301,7 +301,7 @@ The goal is that the agent can read the blinded logs and nothing that reveals th
    back and runs `triage.evaluate`. The agent never sees a score of the split it is scored on.
 5. **Proof in the result.** Each scored result records the sandbox path, the hash file, the user the agent ran as,
    and the output of the label-read check.
-6. **Open points.** Which isolation to use on StarkPC (a WSL user is the smallest step, a container is stronger),
+6. **Open points.** Which isolation to use on the build machine (a WSL user is the smallest step, a container is stronger),
    and whether the agent may see the dev labels while it is being built (the plan allows it, a second sandbox
    profile would be needed).
 

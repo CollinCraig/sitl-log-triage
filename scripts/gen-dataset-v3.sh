@@ -3,7 +3,7 @@
 # Usage: scripts/gen-dataset-v3.sh SPLIT [generate options]
 # The manifest is the current version 3 one: a calibration round (pilot only) or the frozen manifest.
 # The generator refuses to run when that manifest or triage/ is not committed.
-# On StarkPC run it through the job gate (see README).
+# See README.md for the full reproduction steps.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 split="${1:?usage: gen-dataset-v3.sh SPLIT [options]}"; shift

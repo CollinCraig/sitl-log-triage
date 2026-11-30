@@ -1,0 +1,241 @@
+{
+ "schema": "sitl-triage/label/v1",
+ "log_id": "fad079619885",
+ "run_id": "v3-dev-000",
+ "split": "dev",
+ "seed": 450625117,
+ "manifest_version": 3,
+ "manifest_tag": "v3",
+ "faults": [
+  {
+   "fault_class": "vibration",
+   "variant": "one_imu",
+   "severity": 2,
+   "params": {
+    "SIM_VIB_FREQ_X": 220,
+    "SIM_VIB_FREQ_Y": 220,
+    "SIM_VIB_FREQ_Z": 220,
+    "SIM_ACC1_RND": 4.0
+   },
+   "profile": "step",
+   "detail": "220 Hz, IMU 1",
+   "magnitude": 4.0,
+   "onset_s": 78.669,
+   "end_s": 88.307,
+   "duration_s": 9.638
+  }
+ ],
+ "nuisance": {
+  "SIM_WIND_SPD": 6.6,
+  "SIM_WIND_DIR": 165,
+  "SIM_WIND_TURB": 0.9,
+  "SIM_BARO_RND": 0.2,
+  "SIM_BAR2_RND": 0.2,
+  "SIM_GPS1_NOISE": 0.6,
+  "SIM_GPS1_NUMSATS": 9,
+  "SIM_GPS1_ACC": 0.34,
+  "SIM_GPS1_BYTELOS": 0.037,
+  "SIM_BATT_CAP_AH": 5.7
+ },
+ "mission": {
+  "alt_m": 15,
+  "side_m": 35,
+  "speed_cms": 800,
+  "leg_s": 10,
+  "flight_s": 72
+ },
+ "flight": {
+  "speedup": 4,
+  "outcome": "landed",
+  "restore": {
+   "SIM_VIB_FREQ_X": 0.0,
+   "SIM_VIB_FREQ_Y": 0.0,
+   "SIM_VIB_FREQ_Z": 0.0,
+   "SIM_ACC1_RND": 0.0
+  },
+  "driver_onset_s": 78.654,
+  "driver_end_s": 88.252,
+  "mode_before_land": 4,
+  "armed_before_land": true,
+  "t_arm_s": 45.654,
+  "t_end_s": 138.052,
+  "statustext": [
+   [
+    3.85,
+    "Arm: EKF attitude is bad"
+   ],
+   [
+    3.85,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    4.35,
+    "EKF3 IMU0 initialised"
+   ],
+   [
+    4.35,
+    "EKF3 IMU1 initialised"
+   ],
+   [
+    4.35,
+    "AHRS: EKF3 active"
+   ],
+   [
+    5.75,
+    "EKF3 IMU0 tilt alignment complete"
+   ],
+   [
+    5.75,
+    "EKF3 IMU1 tilt alignment complete"
+   ],
+   [
+    5.85,
+    "EKF3 IMU0 MAG0 initial yaw alignment complete"
+   ],
+   [
+    5.85,
+    "EKF3 IMU1 MAG0 initial yaw alignment complete"
+   ],
+   [
+    6.95,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    6.95,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    9.75,
+    "GPS 1: probing for u-blox at 230400 baud"
+   ],
+   [
+    9.75,
+    "GPS 1: detected u-blox"
+   ],
+   [
+    9.95,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    9.95,
+    "Arm: GPS 1: Bad fix"
+   ],
+   [
+    13.05,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    13.05,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    16.05,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    16.05,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.05,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    19.05,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.95,
+    "EKF3 IMU0 origin set"
+   ],
+   [
+    19.95,
+    "Field Elevation Set: 584m"
+   ],
+   [
+    20.15,
+    "EKF3 IMU1 origin set"
+   ],
+   [
+    22.15,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    22.15,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    25.25,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    28.35,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    30.35,
+    "PreArm: Need Position Estimate"
+   ],
+   [
+    31.45,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    34.55,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    37.55,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    40.65,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    41.75,
+    "EKF3 IMU0 is using GPS"
+   ],
+   [
+    41.75,
+    "EKF3 IMU1 is using GPS"
+   ],
+   [
+    43.65,
+    "Arming motors"
+   ],
+   [
+    49.35,
+    "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    49.35,
+    "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    132.35,
+    "SIM Hit ground at 0.990968 m/s"
+   ],
+   [
+    134.15,
+    "Disarming motors"
+   ]
+  ],
+  "wall_s": 36.5
+ },
+ "provenance": {
+  "pll_commit": "a206125b9f09b66d536fde887cad7e8ab346e018",
+  "sitl_src_commit": "fb773567896014da007bca58358704d4a0d8516f",
+  "sitl_bin_sha256": "1967cf70f01aac255499791d5d85d06ded6790dfb2e1c9ba00c41db259b35475",
+  "generator_commit": "e6e703a2a872ea952da2f274273155c6b048231f"
+ },
+ "blinding": {
+  "dropped": {
+   "parm": 375,
+   "truth": 54764,
+   "truth_format": 4
+  },
+  "raw_bytes": 9588736,
+  "blind_bytes": 6362959
+ }
+}

@@ -1,6 +1,6 @@
 # First scores, 2026-11-29
 
-Real SITL logs from manifest version 2, flown on StarkPC (WSL, Copter 4.7.2, simulator speed-up 4).
+Real SITL logs from manifest version 2, flown on one Windows workstation (WSL, Copter 4.7.2, simulator speed-up 4).
 The baseline is version 1, frozen at commit `b7c72b0` before the dev split was generated.
 
 - The **pilot** scores are in-sample for `baseline-rules`: its thresholds were set with pilot logs and labels open.
