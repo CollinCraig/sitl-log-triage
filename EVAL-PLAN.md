@@ -259,6 +259,21 @@ condition 1 roughly three times in four. No test run existed when this was writt
   magnitudes and no example from any split (a test checks the wording). The dev score is therefore a little less
   clean than the test score. The test score is the one that counts.
 
+### Stage 3 result (2026-11-29)
+
+`results/2026-11-29-stage3-dev.md` and `results/2026-11-29-stage3-test.md` have the tables.
+
+- **Frozen agent:** commit `58ad4a9`, agent hash `fca1aed942b67f4f15a249c325a704892f247212355efb1ef295c9a0e17c1765`,
+  model `claude-opus-5-5`, effort medium.
+- **Dev, scored once:** baseline-rules 0.63, llm-agent 0.91, llm-agent+baseline-tool 1.00 (macro F1).
+- **Test (54 logs), scored once:** autopilot-self-report 0.17, baseline-rules 0.61, llm-agent 0.97,
+  llm-agent+baseline-tool 1.00. llm-agent against baseline-rules: +0.36, 95 % interval +0.24 to +0.54. Clean runs
+  flagged 0 of 12 for both. Median onset error 0.08 s against 0.36 s. 40.6 s of wall time for each log against 0.5 s.
+- **Verdict: the agent beats the baseline under the four conditions.** The baseline tool adds no clear gain on top
+  (+0.03, interval 0.00 to +0.10).
+- **The test split is used up.** No tool may be changed and scored on it again. A changed tool needs a new split
+  from a new master seed (`test_ext` is registered and unflown, and can serve once).
+
 ### The bar for version 3 (unchanged, frozen before any test score)
 
 The four conditions in "When does an agent-assisted tool beat the baseline?" apply to version 3 as written: macro F1

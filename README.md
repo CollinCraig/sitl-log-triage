@@ -22,7 +22,8 @@ baseline. Read `FAULTS.md` for the simulator parameters of each fault.
 | `triage/baseline.py`, `triage/logread.py` | The rule-based baseline and its log reader. |
 | `triage/selfreport.py` | A second reference tool. It repeats only the errors that the autopilot itself logged. |
 | `triage/evaluate.py`, `triage/compare.py` | Scoring, the failure report, and the paired comparison of two tools. |
-| `results/` | The committed score tables: `2026-11-29-first-scores.md` (version 2) and `2026-11-29-v3-scores.md` (version 3). |
+| `agent/` | The LLM triage agent (Stage 3) and its sandbox: `run_agent.py` (driver, Windows Python), `sandbox.py` (builds and checks the blinded copy outside the repository), `jail.sh` and `jail_probe.py` (the bubblewrap jail in WSL and its self-test), `server.py` and `dfl.py` (the model's one tool: Python over one log), `prompt.md`, `FROZEN.json` (the frozen hash). |
+| `results/` | The committed score tables: `2026-11-29-first-scores.md` (version 2), `2026-11-29-v3-scores.md` (version 3 baseline), `2026-11-29-stage3-dev.md` and `2026-11-29-stage3-test.md` (the LLM agent). |
 | `scripts/netns-run.sh` | Runs a command in a private network namespace. Every version 3 simulator run uses it. |
 | `tests/` | Tests on synthetic fixtures (`tests/synth.py` writes hand-made logs; nothing in it is simulator data). |
 | `data/` (not committed) | `data/<split>/raw`, `data/<split>/blind`, `data/<split>/labels`. |
@@ -86,6 +87,22 @@ bash scripts/ps-sitl.sh                         # list running simulators (read-
 ```
 
 A run takes about 35 s at the default simulator speed-up of 4 (`SITL_TRIAGE_SPEEDUP=1` flies in real time).
+
+## The LLM agent
+
+From Git Bash on StarkPC, in the repository directory. It uses the subscription login of the `claude` command line
+tool and refuses to run when an API key is set.
+
+```
+python agent/run_agent.py --require-frozen --blind data/v3/dev/blind --name dev --variant plain     --out reports/v3/dev/agent-plain.jsonl
+python agent/run_agent.py --require-frozen --blind data/v3/dev/blind --name dev --variant baseline     --baseline reports/v3/dev/baseline.jsonl --out reports/v3/dev/agent-baseline.jsonl
+python agent/freeze.py --check          # the code still equals agent/FROZEN.json
+```
+
+Each run builds a new directory under `D:	riage-sandbox` with a copy of the blinded logs and the tool code, checks
+it, runs the jail self-test, and then starts one model session for each log. The model has no built-in tool. Its only
+tool runs in a jail that holds one log and has no network. The driver refuses to overwrite a predictions file: a
+split is scored once. `EVAL-PLAN.md` ("Stage 3") has the rules.
 
 ## How a triage tool plugs in
 
