@@ -88,8 +88,11 @@ Simulator behaviour to know:
   steps up.
 - `byteloss`: 0.2 % and more before take-off blocks arming ("GPS 1: not healthy"). 1.5 % in flight gave gaps of up
   to 4 s and an EKF failsafe landing in the mechanism probe.
-- The simulator logs two IMUs, two barometers and three compasses. In a healthy run the redundant sensors log the
-  same values, so any difference between them is a strong cue for a partial fault.
+- The simulator logs two IMUs, two barometers and three compasses. In a healthy run the redundant sensors do not
+  all log the same values. On the 12 clean test flights the audit found magnetometer X equal on every sample pair,
+  but barometer altitude and IMU acceleration X differed on nearly every pair. A nonzero difference is normal for
+  those channels. The healthy differences are small and regular, so a change in them can still make a partial
+  fault stand out. (Corrected after review. This note first said that the redundant sensors log the same values.)
 
 Ground truth times in version 3 are the first `PARM` record after arming that moves a fault parameter away from its
 earlier value, and the last one that moves it back (`dflog.change_times`). For a step fault this is the same rule as

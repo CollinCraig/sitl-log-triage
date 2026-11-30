@@ -23,9 +23,9 @@ caveats are part of the result.
 
 ## Results on the test split
 
-54 logs: 12 clean, 42 with one fault. Every tool ran once. A prediction is a hit when the class is right and the
-predicted onset lies between 2 s before the true onset and 5 s after the true end. Every other prediction is a false
-report.
+54 logs: 12 clean, 42 with one fault. There is one retained pass per frozen tool. A prediction is a hit when the
+class is right and the predicted onset lies between 2 s before the true onset and 5 s after the true end. Every
+other prediction is a false report.
 
 | Tool | Macro F1 (seven fault classes) | Hits | Misses | False reports | Clean flights flagged | Median onset error | Wall time per log |
 |---|---|---|---|---|---|---|---|
@@ -53,8 +53,8 @@ Paired bootstrap over logs, 10,000 resamples, test split:
 | Comparison | Difference in macro F1 | 95% interval |
 |---|---|---|
 | LLM agent against rule baseline (the registered comparison) | +0.365 | 0.243 to 0.536 |
-| LLM agent with baseline tool against rule baseline | +0.39 | 0.28 to 0.57 |
-| With the baseline tool against without | +0.03 | 0.00 to 0.10 |
+| LLM agent with baseline tool against rule baseline | +0.394 | 0.277 to 0.567 |
+| With the baseline tool against without | +0.029 | 0.000 to 0.097 |
 
 The last row does not show that the two agent variants are equal, and it does not measure how repeatable the model
 is.
@@ -132,7 +132,8 @@ These come from the independent audit and from the limits recorded during the wo
    largest error on a matched event was 4.46 s.
 9. **Cost and billing.** About 41 s and about 80,000 tokens for each log (77,255 input tokens including cache reads
    and writes, 3,155 output), against 0.5 s for the rules. The usage is recorded as command line subscription use.
-   The earlier results files say that no money was charged. That goes beyond the billing evidence available.
+   The earlier results files say that no money was charged, and so does the `cost.billing` field in each line of
+   the published agent prediction files. That goes beyond the billing evidence available.
 10. **The interval holds the model's answers fixed.** The bootstrap resamples the 54 flights and reuses each saved
     answer. It does not cover a rerun of the model, another simulator or real vehicles. There is one retained pass
     for each frozen variant on each split. Run-to-run spread was not measured.
@@ -141,10 +142,11 @@ These come from the independent audit and from the limits recorded during the wo
     the scorer and the comparison command were changed once after baseline scores existed, to load joined splits
     (the audit found matching, F1 and bootstrap arithmetic unchanged in that diff); version 3 was calibrated in two
     pilot rounds; and the agent prompt went through two pilot rounds.
-12. **Redundant sensors are not identical in the simulator.** An earlier results file says they are. The audit
-    measured the 12 clean test flights: magnetometer X matched on all 10,690 sample pairs, but barometer altitude
-    differed on 10,653 of 10,690 pairs and IMU acceleration X on all 26,718. A nonzero difference is normal for
-    those channels. Small, regular differences can still make a partial fault stand out.
+12. **Redundant sensors are not identical in the simulator.** An earlier results file says they are, and
+    `FAULTS.md` said so too ("the redundant sensors log the same values") until it was corrected after review.
+    The audit measured the 12 clean test flights: magnetometer X matched on all 10,690 sample pairs, but barometer
+    altitude differed on 10,653 of 10,690 pairs and IMU acceleration X on all 26,718. A nonzero difference is
+    normal for those channels. Small, regular differences can still make a partial fault stand out.
 13. **One correction to the leakage account.** In one dev session of the secondary variant, the model searched the
     parameter records for a battery parameter. The search was not empty, as first reported: it returned the
     ordinary `BATT_CAPACITY=3300` and a battery series. It returned no simulator parameter, and the same capacity
@@ -195,12 +197,13 @@ The published prediction files are the saved ones with two fields replaced in ea
 published files reproduces the saved metrics exactly.
 
 Some files still name local defaults, for example `D:/triage-sandbox` in `agent/sandbox.py`. The eight files under
-the freeze hash are byte-identical to what was run, so they were not edited for publication.
-`TRIAGE_SANDBOX_ROOT` overrides the sandbox location.
+the freeze hash are byte-identical to what was run, so they were not edited for publication. See
+[Running it elsewhere](#running-it-elsewhere) for what they assume about the machine.
 
 The git history is unchanged. The order of the commits is the evidence for what was registered before what was
-scored. In `EVAL-PLAN.md`, "FD default" means a default chosen by the coordinating AI agent, which Collin could
-override.
+scored. `EVAL-PLAN.md` is the registered plan and keeps its original wording, including one internal label, "FD
+default". That label means a default chosen by the AI agent that coordinated the project (not the triage agent
+under test). Collin could override it.
 
 ## The agent design and the sandbox
 
@@ -212,7 +215,8 @@ override.
   each log.
 - **The prompt** (`agent/prompt.md`) has the seven class names with a one-line meaning each, the rule that a false
   alarm is as bad as a miss, a screening list of sensor groups, and two physics notes added after the first pilot
-  round. It has no counts, no time ranges, no magnitudes and no example from any split. A test checks the wording.
+  round. Its builder had already seen the labelled dev misses of the baseline (see caveat 4). It has no counts, no
+  time ranges, no magnitudes and no example from any split. A test checks the wording.
 - **The secondary variant** adds a second tool, `baseline_report`, which returns what the rule baseline said about
   that log, and one prompt paragraph (`agent/prompt-baseline-addendum.md`).
 - **Model.** `claude-opus-5-5`, effort medium, through Claude Code 2.1.332.
@@ -242,18 +246,31 @@ with no link to the run, the seed or the fault.
 ### Requirements
 
 - Linux or WSL (the work used Ubuntu 22.04) with Python 3.10, `pymavlink`, `numpy` and `pytest`.
-- For generation: ArduPilot at `~/src/ardupilot`, commit `fb773567` (Copter 4.7.2), with a built
-  `build/sitl/bin/arducopter`; and the separate `precision-landing-lab` repository at
-  `~/sitl-triage-deps/precision-landing-lab`, commit `a206125b`, with no local changes. The generator uses that
-  repository's pinned simulator launcher (`scripts/sitl-up`) and its wall-power check (`lab/power.py`) and does not
-  copy them. `SITL_SRC_DIR` and `PLL_DIR` override the two paths. Without that repository the generator does not
-  run.
+- For generation: ArduPilot (<https://github.com/ArduPilot/ardupilot>) at `~/src/ardupilot`, commit `fb773567`
+  (Copter 4.7.2), with a built `build/sitl/bin/arducopter`; and the separate `precision-landing-lab` repository
+  (<https://github.com/CollinCraig/precision-landing-lab>) at `~/sitl-triage-deps/precision-landing-lab`, commit
+  `a206125b`, with no local changes. The generator uses that repository's pinned simulator launcher
+  (`scripts/sitl-up`) and its wall-power check (`lab/power.py`) and does not copy them. `SITL_SRC_DIR` and
+  `PLL_DIR` override the two paths. Without that repository the generator does not run.
 - For the agent: Windows with WSL and bubblewrap, and the Claude Code command line tool logged in with a
-  subscription. The driver refuses to run when an API key is set.
+  subscription. The driver refuses to run when an API key is set. The frozen driver assumes more than that about
+  the machine. See [Running it elsewhere](#running-it-elsewhere).
+
+To fetch the two generation dependencies at the pinned commits:
+
+```
+git clone https://github.com/ArduPilot/ardupilot ~/src/ardupilot
+git -C ~/src/ardupilot checkout fb773567
+git -C ~/src/ardupilot submodule update --init --recursive
+git clone https://github.com/CollinCraig/precision-landing-lab ~/sitl-triage-deps/precision-landing-lab
+git -C ~/sitl-triage-deps/precision-landing-lab checkout a206125b
+```
+
+Then build the Copter SITL binary in `~/src/ardupilot` (`./waf configure --board sitl`, then `./waf copter`).
 
 ### Check the published numbers without a simulator or a model
 
-From the repository directory:
+From Linux or WSL, in the repository directory:
 
 ```
 python3 -m pytest -q tests
@@ -264,9 +281,17 @@ python3 -m triage.evaluate --data published/v3 --split test --predictions publis
 python3 -m triage.compare --data published/v3 --split test --baseline published/v3/test/predictions/baseline.jsonl --candidate published/v3/test/predictions/agent-plain.jsonl
 ```
 
-The other prediction files are `selfreport.jsonl` and `agent-baseline.jsonl`. Use `--split dev` and
-`published/v3/dev` for the dev split. Without the blinded logs the failure report says "(log file not found)" in
-place of each log excerpt. The metrics are not affected.
+The other prediction files are `selfreport.jsonl` and `agent-baseline.jsonl`. For the dev split, keep
+`--data published/v3`, pass `--split dev` and take the prediction files from `published/v3/dev/predictions/`:
+
+```
+python3 -m triage.evaluate --data published/v3 --split dev --predictions published/v3/dev/predictions/agent-plain.jsonl --out /tmp/dev-agent-plain
+python3 -m triage.evaluate --data published/v3 --split dev --predictions published/v3/dev/predictions/baseline.jsonl --out /tmp/dev-baseline
+python3 -m triage.compare --data published/v3 --split dev --baseline published/v3/dev/predictions/baseline.jsonl --candidate published/v3/dev/predictions/agent-plain.jsonl
+```
+
+Without the blinded logs the failure report says "(log file not found)" in place of each log excerpt. The metrics
+are not affected.
 
 ### Generate the logs
 
@@ -321,6 +346,35 @@ python3 -m triage.compare --data data/v3 --split test --baseline reports/v3/test
 3. Score the file with `python3 -m triage.evaluate`.
 
 The tool must never see labels, raw logs, `manifest/`, `published/`, `results/` or `reports/`.
+
+## Running it elsewhere
+
+The work ran on one Windows machine with WSL. Some of its assumptions sit in the eight frozen agent files, which
+cannot be edited without changing the hash that every prediction carries. `--require-frozen` refuses to run when
+the hash differs. On another machine, either meet the constraints below, or edit the files and drop
+`--require-frozen`, which makes it a different agent from the one scored here.
+
+- **Linux or WSL for everything except the agent driver.** `triage/sitl.py` imports `fcntl`, which Windows Python
+  does not have, so the tests, the generator and the scoring commands run under Linux or WSL. The scoring examples
+  write to `/tmp`.
+- **WSL distro name.** `agent/run_agent.py` starts the jail with `wsl.exe -d Ubuntu-22.04`. The distro must have
+  exactly that name.
+- **Path of `claude.exe`.** The driver runs
+  `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`, where a global npm install of Claude Code
+  puts it on Windows. Another install location is not found. The saved runs used version 2.1.332.
+- **System `pymavlink` and `numpy`.** The jail (`agent/jail.sh`) mounts `/usr` read-only and nothing else from the
+  distro: no home directory and no virtual environment. `python3` and both packages must be importable from under
+  `/usr` in the WSL distro (for example `/usr/lib/python3/dist-packages` or `/usr/local`). A `pip install --user`
+  or a virtual environment is invisible inside the jail. `bwrap` must be installed in the distro.
+- **Sandbox location.** `agent/sandbox.py` copies each split to `D:/triage-sandbox` by default. On a machine with
+  no `D:` drive, set `TRIAGE_SANDBOX_ROOT` to a writable Windows directory outside the repository before starting
+  the driver, for example `export TRIAGE_SANDBOX_ROOT=C:/triage-sandbox` in Git Bash.
+- **Generation.** `scripts/netns-run.sh` needs `unshare` and `ip` (packages `util-linux` and `iproute2`) and
+  unprivileged user namespaces. The generator writes a lock file in `~/.cache` and expects that directory to
+  exist.
+
+None of this is needed to check the published numbers. That takes Python with `pymavlink`, `numpy` and `pytest`
+on Linux or WSL.
 
 ## Safety notes for the simulator
 
