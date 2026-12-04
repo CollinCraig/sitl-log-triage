@@ -1,16 +1,80 @@
 # sitl-log-triage
 
-A small benchmark for flight-log triage, and one measured comparison on it.
+A benchmark for diagnosing faults from ArduPilot Copter simulator logs. Each flight has one injected fault or is clean. The scorer checks both the reported class and the onset time.
 
-The benchmark injects one labelled fault into short ArduPilot Copter SITL (simulator) flights, keeps the ground
-truth away from the tool under test, and scores whether a tool names the fault class and its start time. Two
-reference tools are included: a fixed rule set (the baseline) and a floor that only repeats the errors the autopilot
-logged itself. The comparison asks whether an LLM agent that reads the log through one sandboxed Python tool does
-better than the fixed rules, and at what cost.
+## Release 2: unseen fault settings
 
-This repository is tooling only. It contains no flight-control code and it never talks to a real vehicle.
+The new holdout contains 28 single-fault flights (four per class) and 12 clean flights. None of the 28 injections reuses an exact parameter map from any archived split. Every injected parameter is outside its observed development magnitude range. The holdout also changes the onset band, duration, wind, mission settings and run seeds. All three models received the same numeric telemetry view of each blinded DataFlash log. The frozen rules read the same binaries at native sample rates.
 
-## The result in one sentence
+| System | Event macro F1 | Hits / 28 | Clean flights flagged / 12 | Mean s/log |
+|---|---:|---:|---:|---:|
+| Frozen rules v1 | 0.376 | 12 | 10 | 0.72 |
+| Claude Opus 5.5 | 0.857 | 24 | 0 | 6.02 |
+| GPT-6.2 Astra | 0.914 | 25 | 0 | 6.70 |
+| Gemini 4 Neon Medium | 0.857 | 24 | 0 | 28.65 |
+
+All three models found all 24 non-barometer events and made zero false reports. Only Astra detected a barometer event: the strongest of four slow drifts on the second barometer (0.065 m/s). Vibration accounted for 63 of the rules' 74 false reports. Each model contributed one pass. The one-event difference between models is too small to establish a general ranking.
+
+### What the comparison measures
+
+Twelve of the 28 injections target channels the frozen rules never read directly. The GPS glitch rule checks horizontal position, the barometer rule reads BARO instance 0, and the vibration rule reads IMU 0. Four flights each injected GPS altitude, barometer 2 drift and IMU 1 vibration. That leaves a direct-channel ceiling of 16/28. Timing coincidences and effects on other channels can still earn credit.
+
+The flights used wind of 7.2-8.1 m/s, turbulence of 1.6-1.9, cruise speed of 850 cm/s and simulator speedup 8. Across full logs, 0.22-1.86% of IMU 0 samples exceeded 1.5 m/s² on at least one axis. Within the vibration rule's flight window, the range was 0.10-2.46%. The rules join spikes up to five seconds apart, producing 63 vibration false reports and flagging 10/12 clean flights. The largest one-second mean on the model packet's IMU 0 Z channel was 1.31 m/s². On flight `3bc33295d690`, an IMU 0 spike started 4.44 s after the injected IMU 1 fault ended. The scorer's five-second tolerance credited that spike. Direct vibration detections were 0/4. Seven duplicate GPS-loss reports and four vertical GPS steps reported as barometer faults account for the other 11 false reports.
+
+| Rules sensitivity check | Macro F1 | Hits / 28 | False reports | Clean flights flagged |
+|---|---:|---:|---:|---:|
+| Frozen rules with vibration reports excluded | 0.371 | 11 | 11 | 0/12 |
+
+The table compares absolute setpoints on the injected channel across archived pilot, dev, test and test_ext splits. Duration columns give planned seconds. The four stronger classes account for 16 flights, the two weaker classes for eight, and the RC switch for four.
+
+| Fault and setpoint | Archive | Holdout | Direction | Archive duration (s) | Holdout duration (s) |
+|---|---:|---:|---|---:|---:|
+| GPS bytes lost (%) | 0.3-1.5 | 1.8-2.7 | Stronger | 8.1-15.0 | 6.16-6.73 |
+| GPS altitude step (m) | 1-8 | 9-12 | Stronger | 8.3-14.7 | 5.82-6.71 |
+| Second barometer drift (m/s) | 0.08-2.0 | 0.035-0.065 | Weaker | 8.1-14.9 | 5.91-6.58 |
+| Compass motor Y (mGauss/A) | 0.5-2.0 | 2.2-2.8 | Stronger | 8.1-15.0 | 5.28-6.80 |
+| Second accelerometer noise (m/s²) | 1.2-9.0 | 9.2-9.8 | Stronger amplitude | 8.1-14.0 | 5.46-6.42 |
+| Battery setpoint (V) | 10.2-11.5 | 11.8-12.1 | Weaker sag | 8.2-14.9 | 5.11-5.94 |
+| RC failure mode | 1 (no pulses) | 2 (950 µs throttle) | Discrete switch | 8.1-14.9 | 5.09-6.43 |
+
+Holdout events lasted about 5.1-6.8 s. Each model hit all 24 non-barometer faults. Across three models and four weak barometer events, only one of the 12 predictions was a hit.
+
+The 31-column one-second telemetry table includes channels selected for these mechanisms, including XKF30.IMY, RCIN.C3, BARO1.Alt, VIBE1.VibeZ and GPS0.Alt. The rules had native-rate samples. Each model received identical flight data in a separate CLI session. Codex and Gemini used their default system prompts. Claude received an explicit system prompt and `--tools ""`. Gemini exposed tools at initialization. The retained event streams showed zero tool calls. Claude and Codex received medium effort settings. Gemini received a model ID ending in `-medium` and no separate effort flag.
+
+Release 2 was designed, flown at speedup 8 and scored in one session. There was no commit-order preregistration. The local operator reconciled 120 accepted answers against one queue run. A fresh clone can check the packets, digests, predictions and scores independently. The queue driver, original event streams and attempt counts are local-only attestations.
+
+Release 1 repeated 31/42 (class, variant, severity) cells and 18/42 exact parameter maps from pilot and dev. Release 2 repeated 0/28 exact parameter maps across all archived pilot, dev, test and test_ext splits. It reused 6/7 (class, variant) pairs on 24/28 flights. Its 25 distinct maps include one RC switch setting used on four flights.
+
+[Read the release 2 scorecard, per-class scores and exact failure cases](results/v2-scorecard.md). Git contains the [exact input packets, labels and predictions](published/v4/holdout/). Download the binary archive and checksum from [Release v2.0.0](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.0). Release 2 uses manifest version 4. The original benchmark below used manifest version 3.
+
+### Reproduce release 2
+
+From Linux or WSL with the dependencies listed below:
+
+```sh
+python3 -m triage.holdout
+sha256sum -c results/v2-protocol.sha256
+python3 -m triage.scorecard
+python3 -m pytest -q tests
+```
+
+For binary replay, download both assets into the repository root, then run:
+
+```sh
+sha256sum -c sitl-log-triage-v2-holdout-blind-bins.tar.gz.sha256
+tar -xzf sitl-log-triage-v2-holdout-blind-bins.tar.gz -C published/v4/holdout
+python3 -m pytest -q tests/test_holdout.py
+```
+
+To prepare the identical model observations, run `python3 -m triage.telemetry_packet published/v4/holdout/blind reports/v4/packets`. On Windows with an authenticated CLI, run `python -m triage.model_eval VENDOR reports/v4/packets reports/v4/VENDOR`, substituting `codex`, `claude` or `gemini` for VENDOR in both places. Gemini uses the Google Antigravity CLI selected by `TRIAGE_GEMINI_CLI`. The driver retains successful CLI transcripts locally for audit and parser replay. The input contains only numeric flight observations and the common task instruction. CLI sessions start in fresh temporary directories, and retained predictions must pass tool-activity checks.
+
+To join new per-flight model records, run `python3 -m triage.collect_predictions published/v4/holdout reports/v4 reports/v4/rescore/predictions`. It checks complete coverage and matching binary and input digests before writing JSONL. For example, rescore Codex with `python3 -m triage.evaluate --data published/v4 --split holdout --predictions reports/v4/rescore/predictions/codex.jsonl --out reports/v4/rescore/codex`. For freshly generated flights, prepare packets from their blind directory, then archive the verified files with `python3 -m triage.seal data/v4/holdout reports/v4/fresh-packets reports/v4/fresh-archive`. Use that archive and its own packets for subsequent model runs.
+
+To rerun the rules, use `python3 -m triage.baseline published/v4/holdout/blind --out reports/v4/baseline.jsonl`. To fly the plan again with the pinned generator dependencies, use `bash scripts/netns-run.sh python3 -m triage.holdout --fly`. New flights receive fresh opaque IDs and can differ in recorded timing. The published inventory identifies the exact bytes scored here.
+
+## Release 1: original comparison
+
+The [release 1 overlap audit](results/v1-overlap.md) rescores all four archived tools on the original 54 flights, the 31 repeated fault cases and the 11 unseen fault cases. Those 11 cover six classes. The remainder of this README describes release 1, including its original audit, tooling and publication limits.
 
 This is the wording of the independent audit, unchanged:
 
@@ -169,7 +233,9 @@ These come from the independent audit and from the limits recorded during the wo
 |---|---|
 | `EVAL-PLAN.md` | The registered plan: question, splits, metrics, leakage rules, the bar, and the status notes written at each stage. |
 | `FAULTS.md` | The simulator parameters of each fault. |
-| `manifest/` | The registered run lists. `v3.json` is the frozen plan for the result above (pilot, dev, test and an unflown reserve block `test_ext`). `v3-cal1.json` and `v3-cal2.json` are the calibration rounds. `v1.json` and `v2.json` are the earlier, easier versions. |
+| `manifest/v4.json` | Release 2 holdout plan. Earlier manifests are reference splits for the overlap check. |
+| `published/v4/holdout/` | Forty byte-exact telemetry packets, labels, predictions, per-file SHA-256 inventory and operator receipts. |
+| `manifest/` | Release 1 registered run lists. `v3.json` is the frozen plan for the result above (pilot, dev, test and an unflown reserve block `test_ext`). `v3-cal1.json` and `v3-cal2.json` are the calibration rounds. `v1.json` and `v2.json` are the earlier, easier versions. |
 | `triage/faults*.py`, `triage/manifest*.py` | The fault catalogue and the code that builds each manifest from one master seed. |
 | `triage/sitl.py`, `triage/generate.py`, `triage/dflog.py` | The generator: fly a run in SITL, inject the fault, write the raw log, the blinded log and the label. |
 | `triage/baseline.py`, `triage/logread.py` | The rule baseline and its log reader. Thresholds unchanged since commit `b7c72b0`. |
@@ -180,9 +246,9 @@ These come from the independent audit and from the limits recorded during the wo
 | `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
 | `results/` | The score tables as written at each stage. |
 | `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
-| `tests/` | 54 tests on synthetic fixtures. `tests/synth.py` writes hand-made logs. Nothing in it is simulator data. |
+| `tests/` | 78 tests covering synthetic fixtures, archived scores, blinding and holdout packets. One binary replay test requires the v2.0.0 archive. |
 
-### What is held back, and why
+### Release 1 material held back
 
 - **Raw and blinded `.BIN` logs.** Each log is about 6 MB to 10 MB. The blinded dev and test logs alone are about
   530 MB. They are not in the repository. The regeneration commands are below. A seed fixes the plan of a run, not
@@ -200,8 +266,7 @@ Some files still name local defaults, for example `D:/triage-sandbox` in `agent/
 the freeze hash are byte-identical to what was run, so they were not edited for publication. See
 [Running it elsewhere](#running-it-elsewhere) for what they assume about the machine.
 
-The git history is unchanged. The order of the commits is the evidence for what was registered before what was
-scored. `EVAL-PLAN.md` is the registered plan and keeps its original wording, including one internal label, "FD
+For Release 1, commit order records which artifacts were registered before scoring. `EVAL-PLAN.md` is the registered plan and keeps its original wording, including one internal label, "FD
 default". That label means a default chosen by the AI agent that coordinated the project (not the triage agent
 under test). Collin could override it.
 
@@ -348,6 +413,8 @@ python3 -m triage.compare --data data/v3 --split test --baseline reports/v3/test
 The tool must never see labels, raw logs, `manifest/`, `published/`, `results/` or `reports/`.
 
 ## Running it elsewhere
+
+Release 2 can be rescored from the compact packets and published predictions in a fresh clone. Load the [v2.0.0 binary asset](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.0) to re-render the packets and replay the rules. The following driver constraints concern Release 1.
 
 The work ran on one Windows machine with WSL. Some of its assumptions sit in the eight frozen agent files, which
 cannot be edited without changing the hash that every prediction carries. `--require-frozen` refuses to run when

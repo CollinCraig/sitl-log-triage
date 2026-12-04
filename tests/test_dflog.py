@@ -68,3 +68,19 @@ def test_fault_times_with_a_very_small_fault_value():
                                   (86.0, "SIM_GPS1_GLTCH_X", 0.0)])
     onset, end = dflog.fault_times(raw, {"SIM_GPS1_GLTCH_X": round(glitch, 9)})
     assert abs(onset - 72.0) < 1e-6 and abs(end - 86.0) < 1e-6
+
+
+def test_blind_removes_embedded_files_and_simulator_messages(monkeypatch):
+    monkeypatch.setitem(synth.TYPES, "FILE", (83, "<Q64s", "QZ", "TimeUS,Data"))
+    writer = synth.Writer()
+    writer.add("FMTU", 0, 83, "", "")
+    writer.add("FILE", 1, b"@SYS/storage.bin")
+    writer.add("FILE", 2, b"embedded continuation")
+    writer.add("MSG", 3, "SIM Hit ground at 3.0 m/s")
+    writer.add("MSG", 4, "Arming motors")
+    raw = writer.bytes()
+    clean, _ = dflog.blind(raw)
+    for sentinel in (b"FILE", b"storage.bin", b"embedded continuation", b"SIM Hit ground"):
+        assert sentinel in raw and sentinel not in clean
+    assert b"Arming motors" in clean
+    assert all(name not in ("FILE", "FMTU") for _, _, _, name in dflog.records(clean))

@@ -1,0 +1,1408 @@
+{
+ "manifest_version": 4,
+ "master_seed": "triage-release2-holdout-20261204",
+ "splits": {
+  "holdout": [
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.7,
+     "SIM_GPS1_ACC": 0.79,
+     "SIM_GPS1_BYTELOS": 0.048,
+     "SIM_GPS1_NOISE": 0.03,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 170,
+     "SIM_WIND_SPD": 7.6,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-000",
+    "seed": 3205015159,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 5.11,
+     "magnitude": 11.8,
+     "onset_after_arm_s": 48.96,
+     "params": {
+      "SIM_BATT_VOLTAGE": 11.8
+     },
+     "profile": "step",
+     "severity": 11.8,
+     "variant": "step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.5,
+     "SIM_GPS1_ACC": 0.53,
+     "SIM_GPS1_BYTELOS": 0.035,
+     "SIM_GPS1_NOISE": 0.52,
+     "SIM_GPS1_NUMSATS": 11,
+     "SIM_WIND_DIR": 95,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-001",
+    "seed": 1488593801,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 5.35,
+     "magnitude": 12.0,
+     "onset_after_arm_s": 51.58,
+     "params": {
+      "SIM_BATT_VOLTAGE": 12.0
+     },
+     "profile": "step",
+     "severity": 12.0,
+     "variant": "step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.9,
+     "SIM_GPS1_ACC": 0.33,
+     "SIM_GPS1_BYTELOS": 0.055,
+     "SIM_GPS1_NOISE": 0.51,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 35,
+     "SIM_WIND_SPD": 7.7,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-002",
+    "seed": 1448607702,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 6.58,
+     "magnitude": 0.045,
+     "onset_after_arm_s": 46.39,
+     "params": {
+      "SIM_BAR2_DRIFT": 0.045
+     },
+     "profile": "step",
+     "severity": 0.045,
+     "variant": "drift_one"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.8,
+     "SIM_GPS1_ACC": 0.71,
+     "SIM_GPS1_BYTELOS": 0.052,
+     "SIM_GPS1_NOISE": 0.05,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 95,
+     "SIM_WIND_SPD": 8.0,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-003",
+    "seed": 1334760782,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 6.77,
+     "magnitude": 2.2,
+     "onset_after_arm_s": 46.45,
+     "params": {
+      "SIM_MAG_MOT_Y": 2.2
+     },
+     "profile": "step",
+     "severity": 2.2,
+     "variant": "motor"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.4,
+     "SIM_GPS1_ACC": 0.31,
+     "SIM_GPS1_BYTELOS": 0.042,
+     "SIM_GPS1_NOISE": 0.07,
+     "SIM_GPS1_NUMSATS": 13,
+     "SIM_WIND_DIR": 20,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-004",
+    "seed": 124688469,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 5.7,
+     "magnitude": 12.1,
+     "onset_after_arm_s": 49.21,
+     "params": {
+      "SIM_BATT_VOLTAGE": 12.1
+     },
+     "profile": "step",
+     "severity": 12.1,
+     "variant": "step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.2,
+     "SIM_GPS1_ACC": 0.5,
+     "SIM_GPS1_BYTELOS": 0.004,
+     "SIM_GPS1_NOISE": 0.38,
+     "SIM_GPS1_NUMSATS": 11,
+     "SIM_WIND_DIR": 20,
+     "SIM_WIND_SPD": 8.0,
+     "SIM_WIND_TURB": 1.6
+    },
+    "run_id": "v4-holdout-005",
+    "seed": 2264429378,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.8,
+     "SIM_GPS1_ACC": 0.53,
+     "SIM_GPS1_BYTELOS": 0.011,
+     "SIM_GPS1_NOISE": 0.43,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 125,
+     "SIM_WIND_SPD": 8.1,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-006",
+    "seed": 1661706273,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.3,
+     "SIM_GPS1_ACC": 0.4,
+     "SIM_GPS1_BYTELOS": 0.056,
+     "SIM_GPS1_NOISE": 0.51,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 20,
+     "SIM_WIND_SPD": 7.7,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-007",
+    "seed": 3015072218,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 6.71,
+     "magnitude": 10,
+     "onset_after_arm_s": 49.78,
+     "params": {
+      "SIM_GPS1_GLTCH_Z": 10
+     },
+     "profile": "step",
+     "severity": 10,
+     "variant": "alt_step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.2,
+     "SIM_GPS1_ACC": 0.32,
+     "SIM_GPS1_BYTELOS": 0.014,
+     "SIM_GPS1_NOISE": 0.37,
+     "SIM_GPS1_NUMSATS": 11,
+     "SIM_WIND_DIR": 320,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-008",
+    "seed": 1148432551,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.5,
+     "SIM_GPS1_ACC": 0.41,
+     "SIM_GPS1_BYTELOS": 0.041,
+     "SIM_GPS1_NOISE": 0.01,
+     "SIM_GPS1_NUMSATS": 11,
+     "SIM_WIND_DIR": 260,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-009",
+    "seed": 1754713285,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 5.92,
+     "magnitude": 0.065,
+     "onset_after_arm_s": 51.3,
+     "params": {
+      "SIM_BAR2_DRIFT": 0.065
+     },
+     "profile": "step",
+     "severity": 0.065,
+     "variant": "drift_one"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.3,
+     "SIM_GPS1_ACC": 0.61,
+     "SIM_GPS1_BYTELOS": 0.008,
+     "SIM_GPS1_NOISE": 0.08,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 275,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-010",
+    "seed": 702274504,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.8,
+     "SIM_GPS1_ACC": 0.42,
+     "SIM_GPS1_BYTELOS": 0.028,
+     "SIM_GPS1_NOISE": 0.09,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 320,
+     "SIM_WIND_SPD": 7.7,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-011",
+    "seed": 3533699605,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 6.66,
+     "magnitude": 1.8,
+     "onset_after_arm_s": 47.03,
+     "params": {
+      "SIM_GPS1_BYTELOS": 1.8
+     },
+     "profile": "step",
+     "severity": 1.8,
+     "variant": "byteloss"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.9,
+     "SIM_GPS1_ACC": 0.4,
+     "SIM_GPS1_BYTELOS": 0.043,
+     "SIM_GPS1_NOISE": 0.57,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 335,
+     "SIM_WIND_SPD": 7.6,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-012",
+    "seed": 3714471034,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 5.9,
+     "magnitude": 9.6,
+     "onset_after_arm_s": 51.46,
+     "params": {
+      "SIM_ACC2_RND": 9.6,
+      "SIM_VIB_FREQ_X": 78,
+      "SIM_VIB_FREQ_Y": 78,
+      "SIM_VIB_FREQ_Z": 78
+     },
+     "profile": "step",
+     "severity": 9.6,
+     "variant": "one_imu"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.2,
+     "SIM_GPS1_ACC": 0.78,
+     "SIM_GPS1_BYTELOS": 0.009,
+     "SIM_GPS1_NOISE": 0.51,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 20,
+     "SIM_WIND_SPD": 8.0,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-013",
+    "seed": 3633445419,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 5.93,
+     "magnitude": 2.4,
+     "onset_after_arm_s": 42.64,
+     "params": {
+      "SIM_MAG_MOT_Y": 2.4
+     },
+     "profile": "step",
+     "severity": 2.4,
+     "variant": "motor"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.4,
+     "SIM_GPS1_ACC": 0.48,
+     "SIM_GPS1_BYTELOS": 0.013,
+     "SIM_GPS1_NOISE": 0.17,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 305,
+     "SIM_WIND_SPD": 7.4,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-014",
+    "seed": 3180560046,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 5.09,
+     "magnitude": 2,
+     "onset_after_arm_s": 49.61,
+     "params": {
+      "SIM_RC_FAIL": 2
+     },
+     "profile": "step",
+     "severity": 2,
+     "variant": "throttle_950"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.6,
+     "SIM_GPS1_ACC": 0.63,
+     "SIM_GPS1_BYTELOS": 0.04,
+     "SIM_GPS1_NOISE": 0.46,
+     "SIM_GPS1_NUMSATS": 13,
+     "SIM_WIND_DIR": 50,
+     "SIM_WIND_SPD": 7.4,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-015",
+    "seed": 538868529,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 5.21,
+     "magnitude": 2,
+     "onset_after_arm_s": 50.63,
+     "params": {
+      "SIM_RC_FAIL": 2
+     },
+     "profile": "step",
+     "severity": 2,
+     "variant": "throttle_950"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.3,
+     "SIM_GPS1_ACC": 0.4,
+     "SIM_GPS1_BYTELOS": 0.021,
+     "SIM_GPS1_NOISE": 0.16,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 185,
+     "SIM_WIND_SPD": 7.8,
+     "SIM_WIND_TURB": 1.6
+    },
+    "run_id": "v4-holdout-016",
+    "seed": 557725719,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 5.82,
+     "magnitude": 9,
+     "onset_after_arm_s": 52.42,
+     "params": {
+      "SIM_GPS1_GLTCH_Z": 9
+     },
+     "profile": "step",
+     "severity": 9,
+     "variant": "alt_step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.2,
+     "SIM_GPS1_ACC": 0.79,
+     "SIM_GPS1_BYTELOS": 0.052,
+     "SIM_GPS1_NOISE": 0.4,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 80,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-017",
+    "seed": 820402771,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 5.91,
+     "magnitude": 0.035,
+     "onset_after_arm_s": 52.74,
+     "params": {
+      "SIM_BAR2_DRIFT": 0.035
+     },
+     "profile": "step",
+     "severity": 0.035,
+     "variant": "drift_one"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.2,
+     "SIM_GPS1_ACC": 0.43,
+     "SIM_GPS1_BYTELOS": 0.031,
+     "SIM_GPS1_NOISE": 0.26,
+     "SIM_GPS1_NUMSATS": 11,
+     "SIM_WIND_DIR": 275,
+     "SIM_WIND_SPD": 7.8,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-018",
+    "seed": 1026498837,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "baro",
+     "duration_s": 6.15,
+     "magnitude": 0.055,
+     "onset_after_arm_s": 43.03,
+     "params": {
+      "SIM_BAR2_DRIFT": 0.055
+     },
+     "profile": "step",
+     "severity": 0.055,
+     "variant": "drift_one"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.2,
+     "SIM_GPS1_ACC": 0.32,
+     "SIM_GPS1_BYTELOS": 0.002,
+     "SIM_GPS1_NOISE": 0.55,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 275,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.6
+    },
+    "run_id": "v4-holdout-019",
+    "seed": 1905626539,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.2,
+     "SIM_GPS1_ACC": 0.39,
+     "SIM_GPS1_BYTELOS": 0.008,
+     "SIM_GPS1_NOISE": 0.21,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 50,
+     "SIM_WIND_SPD": 7.2,
+     "SIM_WIND_TURB": 1.6
+    },
+    "run_id": "v4-holdout-020",
+    "seed": 1086179838,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.6,
+     "SIM_GPS1_ACC": 0.62,
+     "SIM_GPS1_BYTELOS": 0.03,
+     "SIM_GPS1_NOISE": 0.05,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 95,
+     "SIM_WIND_SPD": 8.1,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-021",
+    "seed": 1977699066,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 6.43,
+     "magnitude": 2,
+     "onset_after_arm_s": 46.82,
+     "params": {
+      "SIM_RC_FAIL": 2
+     },
+     "profile": "step",
+     "severity": 2,
+     "variant": "throttle_950"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.1,
+     "SIM_GPS1_ACC": 0.52,
+     "SIM_GPS1_BYTELOS": 0.013,
+     "SIM_GPS1_NOISE": 0.36,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 140,
+     "SIM_WIND_SPD": 7.3,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-022",
+    "seed": 33597982,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 5.75,
+     "magnitude": 9.2,
+     "onset_after_arm_s": 51.92,
+     "params": {
+      "SIM_ACC2_RND": 9.2,
+      "SIM_VIB_FREQ_X": 70,
+      "SIM_VIB_FREQ_Y": 70,
+      "SIM_VIB_FREQ_Z": 70
+     },
+     "profile": "step",
+     "severity": 9.2,
+     "variant": "one_imu"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.9,
+     "SIM_GPS1_ACC": 0.8,
+     "SIM_GPS1_BYTELOS": 0.047,
+     "SIM_GPS1_NOISE": 0.37,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 50,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-023",
+    "seed": 509800575,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.6,
+     "SIM_GPS1_ACC": 0.7,
+     "SIM_GPS1_BYTELOS": 0.026,
+     "SIM_GPS1_NOISE": 0.38,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 260,
+     "SIM_WIND_SPD": 7.7,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-024",
+    "seed": 2060870335,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 6.73,
+     "magnitude": 2.1,
+     "onset_after_arm_s": 45.92,
+     "params": {
+      "SIM_GPS1_BYTELOS": 2.1
+     },
+     "profile": "step",
+     "severity": 2.1,
+     "variant": "byteloss"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.0,
+     "SIM_GPS1_ACC": 0.67,
+     "SIM_GPS1_BYTELOS": 0.023,
+     "SIM_GPS1_NOISE": 0.27,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 290,
+     "SIM_WIND_SPD": 7.2,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-025",
+    "seed": 2216443236,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 6.8,
+     "magnitude": 2.8,
+     "onset_after_arm_s": 42.87,
+     "params": {
+      "SIM_MAG_MOT_Y": 2.8
+     },
+     "profile": "step",
+     "severity": 2.8,
+     "variant": "motor"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.9,
+     "SIM_GPS1_ACC": 0.73,
+     "SIM_GPS1_BYTELOS": 0.041,
+     "SIM_GPS1_NOISE": 0.19,
+     "SIM_GPS1_NUMSATS": 10,
+     "SIM_WIND_DIR": 260,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-026",
+    "seed": 1042053095,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 6.16,
+     "magnitude": 2.7,
+     "onset_after_arm_s": 49.22,
+     "params": {
+      "SIM_GPS1_BYTELOS": 2.7
+     },
+     "profile": "step",
+     "severity": 2.7,
+     "variant": "byteloss"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.4,
+     "SIM_GPS1_ACC": 0.63,
+     "SIM_GPS1_BYTELOS": 0.019,
+     "SIM_GPS1_NOISE": 0.25,
+     "SIM_GPS1_NUMSATS": 13,
+     "SIM_WIND_DIR": 305,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-027",
+    "seed": 2549170458,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.9,
+     "SIM_GPS1_ACC": 0.3,
+     "SIM_GPS1_BYTELOS": 0.052,
+     "SIM_GPS1_NOISE": 0.28,
+     "SIM_GPS1_NUMSATS": 13,
+     "SIM_WIND_DIR": 320,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.9
+    },
+    "run_id": "v4-holdout-028",
+    "seed": 559422461,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 5.46,
+     "magnitude": 9.8,
+     "onset_after_arm_s": 44.69,
+     "params": {
+      "SIM_ACC2_RND": 9.8,
+      "SIM_VIB_FREQ_X": 82,
+      "SIM_VIB_FREQ_Y": 82,
+      "SIM_VIB_FREQ_Z": 82
+     },
+     "profile": "step",
+     "severity": 9.8,
+     "variant": "one_imu"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.5,
+     "SIM_GPS1_ACC": 0.77,
+     "SIM_GPS1_BYTELOS": 0.015,
+     "SIM_GPS1_NOISE": 0.44,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 215,
+     "SIM_WIND_SPD": 7.9,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-029",
+    "seed": 1821258236,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.1,
+     "SIM_GPS1_ACC": 0.61,
+     "SIM_GPS1_BYTELOS": 0.017,
+     "SIM_GPS1_NOISE": 0.41,
+     "SIM_GPS1_NUMSATS": 9,
+     "SIM_WIND_DIR": 20,
+     "SIM_WIND_SPD": 7.3,
+     "SIM_WIND_TURB": 1.6
+    },
+    "run_id": "v4-holdout-030",
+    "seed": 1362572190,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 6.14,
+     "magnitude": 11,
+     "onset_after_arm_s": 43.0,
+     "params": {
+      "SIM_GPS1_GLTCH_Z": 11
+     },
+     "profile": "step",
+     "severity": 11,
+     "variant": "alt_step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.3,
+     "SIM_GPS1_ACC": 0.42,
+     "SIM_GPS1_BYTELOS": 0.048,
+     "SIM_GPS1_NOISE": 0.14,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 260,
+     "SIM_WIND_SPD": 8.0,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-031",
+    "seed": 407691736,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "battery_sag",
+     "duration_s": 5.94,
+     "magnitude": 11.9,
+     "onset_after_arm_s": 52.74,
+     "params": {
+      "SIM_BATT_VOLTAGE": 11.9
+     },
+     "profile": "step",
+     "severity": 11.9,
+     "variant": "step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.9,
+     "SIM_GPS1_ACC": 0.43,
+     "SIM_GPS1_BYTELOS": 0.014,
+     "SIM_GPS1_NOISE": 0.59,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 5,
+     "SIM_WIND_SPD": 7.8,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-032",
+    "seed": 4050099673,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_glitch",
+     "duration_s": 6.54,
+     "magnitude": 12,
+     "onset_after_arm_s": 46.2,
+     "params": {
+      "SIM_GPS1_GLTCH_Z": 12
+     },
+     "profile": "step",
+     "severity": 12,
+     "variant": "alt_step"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.4,
+     "SIM_GPS1_ACC": 0.51,
+     "SIM_GPS1_BYTELOS": 0.002,
+     "SIM_GPS1_NOISE": 0.05,
+     "SIM_GPS1_NUMSATS": 9,
+     "SIM_WIND_DIR": 200,
+     "SIM_WIND_SPD": 8.1,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-033",
+    "seed": 3292875064,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.3,
+     "SIM_GPS1_ACC": 0.42,
+     "SIM_GPS1_BYTELOS": 0.031,
+     "SIM_GPS1_NOISE": 0.03,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 245,
+     "SIM_WIND_SPD": 7.4,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-034",
+    "seed": 1842482929,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "compass",
+     "duration_s": 5.28,
+     "magnitude": 2.6,
+     "onset_after_arm_s": 49.34,
+     "params": {
+      "SIM_MAG_MOT_Y": 2.6
+     },
+     "profile": "step",
+     "severity": 2.6,
+     "variant": "motor"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 13,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.7,
+     "SIM_GPS1_ACC": 0.32,
+     "SIM_GPS1_BYTELOS": 0.046,
+     "SIM_GPS1_NOISE": 0.28,
+     "SIM_GPS1_NUMSATS": 14,
+     "SIM_WIND_DIR": 50,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-035",
+    "seed": 2029895288,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "gps_loss",
+     "duration_s": 6.43,
+     "magnitude": 2.4,
+     "onset_after_arm_s": 45.25,
+     "params": {
+      "SIM_GPS1_BYTELOS": 2.4
+     },
+     "profile": "step",
+     "severity": 2.4,
+     "variant": "byteloss"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 84,
+     "leg_s": 13,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 4.6,
+     "SIM_GPS1_ACC": 0.39,
+     "SIM_GPS1_BYTELOS": 0.045,
+     "SIM_GPS1_NOISE": 0.29,
+     "SIM_GPS1_NUMSATS": 12,
+     "SIM_WIND_DIR": 65,
+     "SIM_WIND_SPD": 7.3,
+     "SIM_WIND_TURB": 1.8
+    },
+    "run_id": "v4-holdout-036",
+    "seed": 4044301891,
+    "split": "holdout"
+   },
+   {
+    "fault": null,
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.8,
+     "SIM_GPS1_ACC": 0.71,
+     "SIM_GPS1_BYTELOS": 0.019,
+     "SIM_GPS1_NOISE": 0.56,
+     "SIM_GPS1_NUMSATS": 9,
+     "SIM_WIND_DIR": 260,
+     "SIM_WIND_SPD": 7.4,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-037",
+    "seed": 2032328205,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "vibration",
+     "duration_s": 6.42,
+     "magnitude": 9.4,
+     "onset_after_arm_s": 43.12,
+     "params": {
+      "SIM_ACC2_RND": 9.4,
+      "SIM_VIB_FREQ_X": 74,
+      "SIM_VIB_FREQ_Y": 74,
+      "SIM_VIB_FREQ_Z": 74
+     },
+     "profile": "step",
+     "severity": 9.4,
+     "variant": "one_imu"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 24,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 40,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 5.9,
+     "SIM_GPS1_ACC": 0.63,
+     "SIM_GPS1_BYTELOS": 0.018,
+     "SIM_GPS1_NOISE": 0.42,
+     "SIM_GPS1_NUMSATS": 11,
+     "SIM_WIND_DIR": 305,
+     "SIM_WIND_SPD": 7.5,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-038",
+    "seed": 1393995116,
+    "split": "holdout"
+   },
+   {
+    "fault": {
+     "class": "rc_loss",
+     "duration_s": 5.37,
+     "magnitude": 2,
+     "onset_after_arm_s": 47.29,
+     "params": {
+      "SIM_RC_FAIL": 2
+     },
+     "profile": "step",
+     "severity": 2,
+     "variant": "throttle_950"
+    },
+    "manifest_tag": "v4",
+    "manifest_version": 4,
+    "mission": {
+     "alt_m": 22,
+     "flight_s": 80,
+     "leg_s": 14,
+     "side_m": 45,
+     "speed_cms": 850
+    },
+    "nuisance": {
+     "SIM_BAR2_RND": 0.2,
+     "SIM_BARO_RND": 0.2,
+     "SIM_BATT_CAP_AH": 3.8,
+     "SIM_GPS1_ACC": 0.61,
+     "SIM_GPS1_BYTELOS": 0.057,
+     "SIM_GPS1_NOISE": 0.28,
+     "SIM_GPS1_NUMSATS": 9,
+     "SIM_WIND_DIR": 20,
+     "SIM_WIND_SPD": 7.8,
+     "SIM_WIND_TURB": 1.7
+    },
+    "run_id": "v4-holdout-039",
+    "seed": 1963117323,
+    "split": "holdout"
+   }
+  ]
+ }
+}

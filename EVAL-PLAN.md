@@ -1,6 +1,10 @@
 # Evaluation plan
 
-## The question
+## Release 2 execution record
+
+Manifest v4 specifies 40 flights at simulator speedup 8, with four injections per class and twelve clean flights. Design, generation and scoring took place in one session. Commit order does not establish preregistration for Release 2. Each model saw the same one-second telemetry packet for each flight. The original event window and frozen rules were retained. The [scorecard](results/v2-scorecard.md) records overlap definitions, channel coverage and local-only session evidence.
+
+## Release 1 registered question
 
 A flight log comes in after a flight that had a problem, or had none. Can a triage tool say **which fault happened and
 when**? And is an agent-assisted tool (a language model that reads the log with tools) better at this than a short list

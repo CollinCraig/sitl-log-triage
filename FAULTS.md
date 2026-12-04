@@ -1,5 +1,11 @@
 # Injected faults
 
+## Release 2 (manifest v4)
+
+Twenty-eight flights inject a single fault and twelve fly clean. The generator exercises GPS altitude, barometer 2 (`SIM_BAR2_DRIFT`) and accelerometer 2 (`SIM_ACC2_RND`, logged as IMU 1). The RC switch `SIM_RC_FAIL=2` sets throttle to 950 µs. Four RC flights share this setpoint but differ in timing and flight conditions. The [scorecard](results/v2-scorecard.md) lists all seven magnitude ranges, event durations and sensor coverage.
+
+## Release 1 catalogue
+
 Every fault is a set of ArduPilot SITL parameters (`SIM_*`). The generator sets them over MAVLink at the onset time
 and puts the earlier values back at the end time. The parameter names are those of Copter 4.7.2 (source commit
 `fb773567`, files `libraries/SITL/SITL.cpp`, `SIM_GPS.cpp`, `SITL_Baro.cpp`). The code is `triage/faults.py`.

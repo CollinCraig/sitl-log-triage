@@ -1,0 +1,251 @@
+{
+ "schema": "sitl-triage/label/v1",
+ "log_id": "3bc33295d690",
+ "run_id": "v4-holdout-013",
+ "split": "holdout",
+ "seed": 3633445419,
+ "manifest_version": 4,
+ "manifest_tag": "v4",
+ "faults": [
+  {
+   "fault_class": "vibration",
+   "variant": "one_imu",
+   "severity": 9.6,
+   "params": {
+    "SIM_ACC2_RND": 9.6,
+    "SIM_VIB_FREQ_X": 78,
+    "SIM_VIB_FREQ_Y": 78,
+    "SIM_VIB_FREQ_Z": 78
+   },
+   "profile": "step",
+   "detail": null,
+   "magnitude": 9.6,
+   "onset_s": 97.149,
+   "end_s": 103.1,
+   "duration_s": 5.95
+  }
+ ],
+ "nuisance": {
+  "SIM_WIND_SPD": 8.0,
+  "SIM_WIND_DIR": 20,
+  "SIM_WIND_TURB": 1.8,
+  "SIM_BARO_RND": 0.2,
+  "SIM_BAR2_RND": 0.2,
+  "SIM_GPS1_NOISE": 0.51,
+  "SIM_GPS1_NUMSATS": 14,
+  "SIM_GPS1_ACC": 0.78,
+  "SIM_GPS1_BYTELOS": 0.009,
+  "SIM_BATT_CAP_AH": 4.2
+ },
+ "mission": {
+  "alt_m": 24,
+  "side_m": 40,
+  "speed_cms": 850,
+  "leg_s": 13,
+  "flight_s": 80
+ },
+ "flight": {
+  "speedup": 8,
+  "outcome": "landed",
+  "restore": {
+   "SIM_ACC2_RND": 0.0,
+   "SIM_VIB_FREQ_X": 0.0,
+   "SIM_VIB_FREQ_Y": 0.0,
+   "SIM_VIB_FREQ_Z": 0.0
+  },
+  "driver_onset_s": 97.131,
+  "driver_end_s": 103.032,
+  "mode_before_land": 4,
+  "armed_before_land": true,
+  "t_arm_s": 45.631,
+  "t_end_s": 152.131,
+  "statustext": [
+   [
+    4.03,
+    "Arm: EKF attitude is bad"
+   ],
+   [
+    4.03,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    4.43,
+    "EKF3 IMU0 initialised"
+   ],
+   [
+    4.43,
+    "EKF3 IMU1 initialised"
+   ],
+   [
+    4.43,
+    "AHRS: EKF3 active"
+   ],
+   [
+    5.73,
+    "EKF3 IMU0 tilt alignment complete"
+   ],
+   [
+    5.73,
+    "EKF3 IMU1 tilt alignment complete"
+   ],
+   [
+    5.83,
+    "EKF3 IMU0 MAG0 initial yaw alignment complete"
+   ],
+   [
+    5.83,
+    "EKF3 IMU1 MAG0 initial yaw alignment complete"
+   ],
+   [
+    7.03,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    7.03,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    9.73,
+    "GPS 1: probing for u-blox at 230400 baud"
+   ],
+   [
+    9.73,
+    "GPS 1: detected u-blox"
+   ],
+   [
+    10.13,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    10.13,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    13.13,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    13.13,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    16.23,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    16.23,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.23,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    19.23,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.93,
+    "EKF3 IMU0 origin set"
+   ],
+   [
+    20.03,
+    "Field Elevation Set: 584m"
+   ],
+   [
+    20.13,
+    "EKF3 IMU1 origin set"
+   ],
+   [
+    22.33,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    22.33,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    25.33,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    28.33,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    30.43,
+    "PreArm: Need Position Estimate"
+   ],
+   [
+    31.43,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    34.43,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    37.53,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    40.53,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    41.53,
+    "EKF3 IMU0 is using GPS"
+   ],
+   [
+    41.53,
+    "EKF3 IMU1 is using GPS"
+   ],
+   [
+    43.63,
+    "Arming motors"
+   ],
+   [
+    49.33,
+    "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    49.33,
+    "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    146.13,
+    "SIM Hit ground at 0.973484 m/s"
+   ],
+   [
+    148.03,
+    "Disarming motors"
+   ]
+  ],
+  "wall_s": 21.4
+ },
+ "provenance": {
+  "pll_commit": "a206125b9f09b66d536fde887cad7e8ab346e018",
+  "sitl_src_commit": "fb773567896014da007bca58358704d4a0d8516f",
+  "sitl_bin_sha256": "1967cf70f01aac255499791d5d85d06ded6790dfb2e1c9ba00c41db259b35475",
+  "manifest_sha256": "774102b566f5f89d9426dec5c176378922c1f1b23deb475d01f192a331a6d9ab",
+  "generator_sources": {
+   "holdout.py": "f0bc160f8e1a45804be31e918983e8fe8712f3313788c9d29bab1f827b94b9ec",
+   "generate.py": "49b6d47690f4d4274c41405f5a4392f130c668d629196ac99e8d30188efaf5e9",
+   "sitl.py": "8f3f6c56125d9e98aa98cea33a961cf4b8360dd18eb9b217b9770e74879b8a9d",
+   "dflog.py": "2e60fc2d92440c895658dbd51d198839e7183fd734538e82909a693b0049b0fb"
+  },
+  "generator_base": "a94ce4535ef74d3e1ff07b24f4e24e238697403d"
+ },
+ "blinding": {
+  "dropped": {
+   "parm": 373,
+   "truth": 60939,
+   "truth_format": 6,
+   "file_config": 8,
+   "sim_msg": 1
+  },
+  "raw_bytes": 10600448,
+  "blind_bytes": 6999807,
+  "blinder_sha256": "b4810d2677ffd324a539a9feaa1b9c72db35f9b19464f8b2fdd978ccb6b831fd"
+ }
+}

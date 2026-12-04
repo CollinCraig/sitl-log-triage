@@ -1,0 +1,226 @@
+{
+ "schema": "sitl-triage/label/v1",
+ "log_id": "f3e45f1a0a9a",
+ "run_id": "v4-holdout-000",
+ "split": "holdout",
+ "seed": 3205015159,
+ "manifest_version": 4,
+ "manifest_tag": "v4",
+ "faults": [],
+ "nuisance": {
+  "SIM_WIND_SPD": 7.6,
+  "SIM_WIND_DIR": 170,
+  "SIM_WIND_TURB": 1.9,
+  "SIM_BARO_RND": 0.2,
+  "SIM_BAR2_RND": 0.2,
+  "SIM_GPS1_NOISE": 0.03,
+  "SIM_GPS1_NUMSATS": 10,
+  "SIM_GPS1_ACC": 0.79,
+  "SIM_GPS1_BYTELOS": 0.048,
+  "SIM_BATT_CAP_AH": 5.7
+ },
+ "mission": {
+  "alt_m": 24,
+  "side_m": 45,
+  "speed_cms": 850,
+  "leg_s": 13,
+  "flight_s": 84
+ },
+ "flight": {
+  "speedup": 8,
+  "outcome": "landed",
+  "restore": {},
+  "mode_before_land": 4,
+  "armed_before_land": true,
+  "t_arm_s": 58.454,
+  "t_end_s": 167.954,
+  "statustext": [
+   [
+    5.75,
+    "EKF3 IMU1 tilt alignment complete"
+   ],
+   [
+    5.85,
+    "EKF3 IMU0 MAG0 initial yaw alignment complete"
+   ],
+   [
+    5.85,
+    "EKF3 IMU1 MAG0 initial yaw alignment complete"
+   ],
+   [
+    7.55,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    7.55,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    9.75,
+    "GPS 1: probing for u-blox at 230400 baud"
+   ],
+   [
+    9.75,
+    "GPS 1: detected u-blox"
+   ],
+   [
+    10.65,
+    "Arm: Accels inconsistent"
+   ],
+   [
+    10.65,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    13.75,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    13.75,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    16.85,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    16.85,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.95,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    19.95,
+    "Arm: AHRS: waiting for home"
+   ],
+   [
+    19.95,
+    "EKF3 IMU0 origin set"
+   ],
+   [
+    19.95,
+    "Field Elevation Set: 584m"
+   ],
+   [
+    20.15,
+    "EKF3 IMU1 origin set"
+   ],
+   [
+    22.95,
+    "Arm: Gyros inconsistent"
+   ],
+   [
+    22.95,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    26.05,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    29.05,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    30.35,
+    "PreArm: Need Position Estimate"
+   ],
+   [
+    32.15,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    35.15,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    38.25,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    41.25,
+    "Arm: Need Position Estimate"
+   ],
+   [
+    41.75,
+    "EKF3 IMU0 is using GPS"
+   ],
+   [
+    41.75,
+    "EKF3 IMU1 is using GPS"
+   ],
+   [
+    44.35,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    47.35,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    47.35,
+    "PreArm: GPS 1: not healthy"
+   ],
+   [
+    50.45,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    52.35,
+    "PreArm: GPS 1: not healthy"
+   ],
+   [
+    53.45,
+    "Arm: GPS 1: not healthy"
+   ],
+   [
+    56.45,
+    "Arming motors"
+   ],
+   [
+    62.15,
+    "EKF3 IMU1 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    62.15,
+    "EKF3 IMU0 MAG0 in-flight yaw alignment complete"
+   ],
+   [
+    163.15,
+    "SIM Hit ground at 1.076720 m/s"
+   ],
+   [
+    164.95,
+    "Disarming motors"
+   ]
+  ],
+  "wall_s": 23.8
+ },
+ "provenance": {
+  "pll_commit": "a206125b9f09b66d536fde887cad7e8ab346e018",
+  "sitl_src_commit": "fb773567896014da007bca58358704d4a0d8516f",
+  "sitl_bin_sha256": "1967cf70f01aac255499791d5d85d06ded6790dfb2e1c9ba00c41db259b35475",
+  "manifest_sha256": "774102b566f5f89d9426dec5c176378922c1f1b23deb475d01f192a331a6d9ab",
+  "generator_sources": {
+   "holdout.py": "f0bc160f8e1a45804be31e918983e8fe8712f3313788c9d29bab1f827b94b9ec",
+   "generate.py": "49b6d47690f4d4274c41405f5a4392f130c668d629196ac99e8d30188efaf5e9",
+   "sitl.py": "8f3f6c56125d9e98aa98cea33a961cf4b8360dd18eb9b217b9770e74879b8a9d",
+   "dflog.py": "2e60fc2d92440c895658dbd51d198839e7183fd734538e82909a693b0049b0fb"
+  },
+  "generator_base": "a94ce4535ef74d3e1ff07b24f4e24e238697403d"
+ },
+ "blinding": {
+  "dropped": {
+   "parm": 353,
+   "truth": 67059,
+   "truth_format": 6,
+   "file_config": 8,
+   "sim_msg": 1
+  },
+  "raw_bytes": 11673600,
+  "blind_bytes": 7713404,
+  "blinder_sha256": "b4810d2677ffd324a539a9feaa1b9c72db35f9b19464f8b2fdd978ccb6b831fd"
+ }
+}

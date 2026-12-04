@@ -59,7 +59,7 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
 
     Drops (1) every PARM record whose name starts with `parm_prefix`: these record the fault
     injection itself; (2) every record of a simulator-truth type, with the FMT and FMTU records
-    that declare it. Everything else, including unparseable bytes between records, is copied unchanged.
+    that declare it; (3) embedded files and simulator ground-contact messages. Everything else, including unparseable bytes between records, is copied unchanged.
     """
     out = bytearray()
     last = 0
@@ -69,19 +69,24 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
         reason = None
         if kind == FMT_TYPE:
             declared = data[pos + 5:pos + 9].split(b"\0")[0].decode("ascii", "replace")
-            if drop_type(declared):
+            if declared == "FILE" or drop_type(declared):
                 truth_ids.add(data[pos + 3])
                 reason = "truth_format"
         elif kind in truth_ids:
             reason = "truth"
         elif name == "FMTU" and length >= 12 and data[pos + 11] in truth_ids:
             reason = "truth_format"
+        elif name == "MSG" and b"SIM Hit ground" in data[pos + 11:pos + length]:
+            reason = "sim_msg"
+        elif name == "PARM" and b"FILE" in data[pos + 11:pos + 27]:
+            # Omit file-logging configuration as well so the public asset can be byte-scanned.
+            reason = "file_config"
         elif name == "PARM" and data[pos + 11:pos + 27].startswith(parm_prefix.encode()):
             reason = "parm"
         if reason:
             out += data[last:pos]
             last = pos + length
-            dropped[reason] += 1
+            dropped[reason] = dropped.get(reason, 0) + 1
     out += data[last:]
     return bytes(out), dropped
 

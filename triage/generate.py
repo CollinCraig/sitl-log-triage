@@ -12,6 +12,7 @@ Usage: python3 -m triage.generate --split pilot [--limit N] [--only RUN_ID] [--s
 A run that already has a label is skipped, so an interrupted generation resumes.
 """
 import argparse
+import hashlib
 import json
 import secrets
 import shutil
@@ -64,12 +65,13 @@ def make_label(run, raw, record, provenance, log_id):
 
 def blind_checked(raw):
     blinded, dropped = dflog.blind(raw)
-    if b"SIM_" in blinded:
-        raise sitl.RunError("the blinded log still contains the text SIM_")
+    if any(marker in blinded for marker in (b"SIM_", b"storage.bin", b"SIM Hit ground")):
+        raise sitl.RunError("the blinded log still contains simulator metadata")
     leaked = sorted({name for _p, _k, _l, name in dflog.records(blinded) if dflog.is_truth_type(name)})
     if leaked:
         raise sitl.RunError(f"the blinded log still contains simulator-truth records: {leaked}")
-    return blinded, {"dropped": dropped, "raw_bytes": len(raw), "blind_bytes": len(blinded)}
+    return blinded, {"dropped": dropped, "raw_bytes": len(raw), "blind_bytes": len(blinded),
+                     "blinder_sha256": hashlib.sha256(Path(dflog.__file__).read_bytes()).hexdigest()}
 
 
 def reblind(split_dir):
