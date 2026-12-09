@@ -1,5 +1,7 @@
 # sitl-log-triage
 
+[![CI](https://github.com/CollinCraig/sitl-log-triage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CollinCraig/sitl-log-triage/actions/workflows/ci.yml)
+
 A benchmark for diagnosing faults from ArduPilot Copter simulator logs. Each flight has one injected fault or is clean. The scorer checks both the reported class and the onset time.
 
 ## Release 2: unseen fault settings
