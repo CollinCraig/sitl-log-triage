@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproduce:
+    name: tests and published numbers (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install numpy pymavlink pytest
+      - name: Tests
+        # The binary replay test skips here: the 40 blinded logs are release assets, not repository files.
+        run: python -m pytest -q tests
+      - name: The frozen protocol files are unchanged
+        run: sha256sum -c results/v2-protocol.sha256
+      - name: The release 2 scorecard regenerates byte for byte from the committed predictions
+        run: python -m triage.scorecard | diff - results/v2-scorecard.md
+      - name: Onset diagnostic (prints, changes no published score)
+        run: python -m triage.onset_diagnostic

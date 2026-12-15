@@ -47,6 +47,12 @@ Release 1 repeated 31/42 (class, variant, severity) cells and 18/42 exact parame
 
 [Read the release 2 scorecard, per-class scores and exact failure cases](results/v2-scorecard.md). Git contains the [exact input packets, labels and predictions](published/v4/holdout/). Download the binary archive and checksum from [Release v2.0.0](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.0). Release 2 uses manifest version 4. The original benchmark below used manifest version 3.
 
+### Onset timing on the holdout
+
+Every holdout fault starts 42.7 to 52.8 s after arming, and the scoring window runs to 5 s after the event ends. One constant answer, arm time plus 50.8 to 53.6 s, therefore falls inside all 28 windows. Under the published window a hit shows the right class for the flight. It does not show that the onset was located.
+
+`python3 -m triage.onset_diagnostic` scores the committed predictions again with a stricter window, from 2 s before the true onset to 2 s after it. Each model keeps every hit (24, 25 and 24 of 28, largest onset error 1.36 s). The rules drop from 12 hits to 10. The constant onset with the true class drops from 28 hits to 14. This check was added after release 2 was scored. It is a post-hoc diagnostic, not a registered criterion, and it changes no published score: the scorecard and the protocol hashes are as released. A later release should spread onsets over the whole flight.
+
 ### Reproduce release 2
 
 From Linux or WSL with the dependencies listed below:
@@ -55,6 +61,7 @@ From Linux or WSL with the dependencies listed below:
 python3 -m triage.holdout
 sha256sum -c results/v2-protocol.sha256
 python3 -m triage.scorecard
+python3 -m triage.onset_diagnostic
 python3 -m pytest -q tests
 ```
 
@@ -240,13 +247,15 @@ These come from the independent audit and from the limits recorded during the wo
 | `triage/sitl.py`, `triage/generate.py`, `triage/dflog.py` | The generator: fly a run in SITL, inject the fault, write the raw log, the blinded log and the label. |
 | `triage/baseline.py`, `triage/logread.py` | The rule baseline and its log reader. Thresholds unchanged since commit `b7c72b0`. |
 | `triage/selfreport.py` | The floor: repeats only the errors the autopilot logged. |
-| `triage/schema.py` | The prediction format every tool writes. |
+| `triage/schema.py` | The prediction format every tool writes, and its validator. |
 | `triage/evaluate.py`, `triage/compare.py` | The scorer, the failure report and the paired bootstrap comparison. |
+| `triage/onset_diagnostic.py` | A check beside the scorer: the best constant onset for a split, and every system scored again under a stricter onset window. |
+| `.github/workflows/ci.yml` | Runs the tests, the protocol hash check, the scorecard regeneration and the onset diagnostic on every push. |
 | `agent/` | The LLM agent and its sandbox: prompt, tool code, driver, and `FROZEN.json`. |
 | `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
 | `results/` | The score tables as written at each stage. |
 | `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
-| `tests/` | 78 tests covering synthetic fixtures, archived scores, blinding and holdout packets. One binary replay test requires the v2.0.0 archive. |
+| `tests/` | 149 tests covering synthetic fixtures, archived scores, blinding, holdout packets, the prediction validator and the onset diagnostic. One binary replay test requires the v2.0.0 archive. |
 
 ### Release 1 material held back
 
@@ -407,7 +416,7 @@ python3 -m triage.compare --data data/v3 --split test --baseline reports/v3/test
 ### Plug in another tool
 
 1. Give the tool a copy of `data/<tag>/<split>/blind/` and nothing else from this repository.
-2. The tool writes one JSON line for each log in the format of `triage/schema.py`.
+2. The tool writes one JSON line for each log in the format of `triage/schema.py`. The validator rejects a line with its line number when a number is not finite, `onset_s` or a cost is negative, `end_s` is before `onset_s`, or `confidence` is outside 0 to 1.
 3. Score the file with `python3 -m triage.evaluate`.
 
 The tool must never see labels, raw logs, `manifest/`, `published/`, `results/` or `reports/`.
