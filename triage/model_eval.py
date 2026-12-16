@@ -16,11 +16,83 @@ from . import schema
 MODELS = {"claude": "claude-opus-5-5", "codex": "gpt-6.2-astra", "gemini": "gemini-4-neon-medium"}
 
 
+# A drive letter and a separator (C:\, C:/) or a UNC share (\\server\share, //server/share). Spelled out
+# because os.path.isabs accepts \x and /x before Python 3.13, and pathlib parses inputs such as 1:\x,
+# \\server\ and \\server\\share differently in 3.10 and 3.12.
+_WINDOWS_FULLY_QUALIFIED = re.compile(r"[A-Za-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]")
+
+
+def fully_qualified(path, windows=os.name == "nt"):
+    """Whether `path` names one place whatever the current directory and the current drive are.
+
+    On Windows that is a drive letter with a root (C:\\x) or a UNC share (\\\\server\\share\\x). \\x and /x name a
+    folder on the current drive, and C:x a folder under drive C's current directory. Elsewhere the path starts
+    with /. The answer does not depend on the Python version or the host, so the Windows rules test on Linux too.
+    """
+    if not isinstance(path, str) or not path or "\0" in path:
+        return False
+    if windows:
+        return _WINDOWS_FULLY_QUALIFIED.match(path) is not None
+    return path.startswith("/")
+
+
+def _canonical(path):
+    """`path` with links and short names resolved, without a \\\\?\\ prefix before a drive or UNC share, in the platform's case."""
+    real = os.path.realpath(path)
+    if os.name == "nt":
+        if real[:8].upper() == "\\\\?\\UNC\\":
+            real = "\\\\" + real[8:]
+        elif re.match(r"\\\\\?\\[A-Za-z]:", real):
+            real = real[4:]
+    return os.path.normcase(real)
+
+
+def in_working_directory(path):
+    """Whether `path`, links resolved, is the current working directory or lies under it. True when unsure."""
+    try:
+        cwd, real = _canonical(os.getcwd()), _canonical(path)
+        here = os.stat(cwd)
+    except (OSError, ValueError):
+        return True
+    try:
+        if os.path.commonpath([cwd, real]) == cwd:
+            return True
+    except ValueError:  # another drive or a volume GUID path: the identity check below decides
+        pass
+    # A second name for the working directory that differs in text, such as a case variant on WSL's /mnt/c or
+    # on macOS, or a bind mount. Windows reports file index 0 on file systems that have none.
+    if not here.st_ino:
+        return False
+    while True:
+        try:
+            if os.path.samestat(os.stat(real), here):
+                return True
+        except (OSError, ValueError):
+            pass
+        parent = os.path.dirname(real)
+        if parent == real:
+            return False
+        real = parent
+
+
+def safe_location(path, source):
+    """`path` as a string, if it is fully qualified and resolves outside the working directory."""
+    path = str(path)
+    if not fully_qualified(path):
+        raise RuntimeError(f"{source} is unset or not a fully qualified absolute path "
+                           "(a drive letter or UNC share on Windows, a leading / elsewhere)")
+    if in_working_directory(path):
+        raise RuntimeError(f"{source} resolves into the working directory: start the runner from another directory")
+    return path
+
+
 def find_program(name):
-    """Return the absolute path of `name` from an absolute PATH entry, or None. Never the current directory.
+    """Return the path of `name` from a fully qualified PATH entry, or None. Never in or under the working directory.
 
     shutil.which before Python 3.12 searches the current directory first on Windows, and on any platform it
-    follows relative or empty PATH entries, which also mean the current directory.
+    follows relative or empty PATH entries, which also mean the current directory. Entries such as \\bin or
+    C:bin depend on the current drive or directory, and an absolute entry can still name the working directory
+    through a link, a case variant or a .. component, so every entry and every match is resolved and checked.
     """
     if os.path.dirname(name):
         raise ValueError(f"expected a bare program name: {name}")
@@ -29,21 +101,18 @@ def find_program(name):
         suffixes = [s for s in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if s]
     for entry in os.environ.get("PATH", "").split(os.pathsep):
         entry = entry.strip().strip('"')
-        if not entry or not os.path.isabs(entry):
+        if not fully_qualified(entry) or in_working_directory(entry):
             continue
         for suffix in suffixes:
             candidate = os.path.join(entry, name + suffix)
-            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK) and not in_working_directory(candidate):
                 return candidate
     return None
 
 
 def npm_packages():
-    """The global npm package directory under %APPDATA%. Refuse rather than build a path relative to the working directory."""
-    appdata = os.environ.get("APPDATA", "")
-    if not os.path.isabs(appdata):
-        raise RuntimeError("APPDATA is unset or not an absolute path: cannot locate the npm-installed CLI")
-    return Path(appdata) / "npm/node_modules"
+    """The global npm package directory under %APPDATA%. Refused when APPDATA could mean the working directory."""
+    return Path(safe_location(os.environ.get("APPDATA", ""), "APPDATA")) / "npm/node_modules"
 
 
 def command(vendor):
@@ -51,21 +120,23 @@ def command(vendor):
         exe = os.environ.get("TRIAGE_GEMINI_CLI") or find_program("agy")
         if not exe:
             raise RuntimeError("set TRIAGE_GEMINI_CLI to the authenticated Antigravity executable")
-        if not os.path.isabs(exe):
-            raise RuntimeError("TRIAGE_GEMINI_CLI must be an absolute path")
+        exe = safe_location(exe, "TRIAGE_GEMINI_CLI")
         return [exe, "--model", MODELS[vendor], "--sandbox", "--disable-slash-commands",
                 "--input-format", "stream-json", "--output-format", "stream-json", "--print", ""]
     if vendor == "claude":
         exe = find_program("claude.exe") or npm_packages() / "@anthropic-ai/claude-code/bin/claude.exe"
+        exe = safe_location(exe, "The Claude CLI")
         return [str(exe), "-p", "--safe-mode", "--no-chrome", "--strict-mcp-config", "--tools", "",
                 "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
                 "--permission-mode", "dontAsk", "--system-prompt", "Interpret the supplied numeric flight telemetry.",
                 "--model", MODELS[vendor], "--effort", "medium", "--output-format", "stream-json", "--verbose"]
     exe = find_program("codex.exe")
     if not exe:
-        exe = next((npm_packages() / "@openai/codex/node_modules").glob("**/bin/codex.exe"), None)
+        exe = next((p for p in (npm_packages() / "@openai/codex/node_modules").glob("**/bin/codex.exe")
+                    if not in_working_directory(p)), None)
         if exe is None:
             raise RuntimeError("codex.exe is not on PATH or under the global npm packages")
+    exe = safe_location(exe, "The Codex CLI")
     args = [str(exe), "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
             "-s", "read-only", "-m", MODELS[vendor], "-c", 'model_reasoning_effort="medium"',
             "-c", "project_doc_max_bytes=0", "-c", "suppress_unstable_features_warning=true", "-c", 'web_search="disabled"', "--enable", "skip_host_skill_discovery"]

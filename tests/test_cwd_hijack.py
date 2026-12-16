@@ -20,15 +20,30 @@ ROOT = Path(__file__).resolve().parents[1]
 PLANTED = ("claude.exe", "codex.exe", "agy", "agy.exe", "git.exe", "wsl.exe")
 
 
+def make_program(path):
+    """An executable at `path`. Running it would print PLANTED (or the host name on Windows)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        shutil.copyfile(Path(os.environ["SystemRoot"]) / "System32" / "hostname.exe", path)
+    else:
+        path.write_text("#!/bin/sh\necho PLANTED\n")
+        path.chmod(path.stat().st_mode | stat.S_IXUSR)
+
+
 def plant(directory):
-    """Fill `directory` with executables named like the CLIs. Running one would print PLANTED."""
+    """Fill `directory` with executables named like the CLIs."""
     for name in PLANTED:
-        path = directory / name
-        if os.name == "nt":
-            shutil.copyfile(Path(os.environ["SystemRoot"]) / "System32" / "hostname.exe", path)
-        else:
-            path.write_text("#!/bin/sh\necho PLANTED\n")
-            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        make_program(directory / name)
+
+
+NPM_CLAUDE = Path("npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe")
+NPM_CODEX = Path("npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/bin/codex.exe")
+
+
+def plant_npm(appdata):
+    """Put CLIs where the runner's %APPDATA% npm fallback looks for them."""
+    for relative in (NPM_CLAUDE, NPM_CODEX):
+        make_program(appdata / relative)
 
 
 def test_relative_path_entries_never_resolve_a_cli(tmp_path, monkeypatch):
@@ -104,3 +119,202 @@ def test_planted_programs_in_the_working_directory_do_not_run_on_windows(tmp_pat
     for vendor in model_eval.MODELS:
         assert Path(out[vendor]).parent != tmp_path, out
     assert out["variable"] is not None
+
+
+# Fully qualified locations (blind review of bf38f44). Before Python 3.13 os.path.isabs accepts \x and /x on
+# Windows, though both name a folder on the current drive, and C:x names a folder under drive C's current
+# directory. An absolute name can also reach the working directory through a link, a case variant, a ..
+# component or a second name for the same folder, so the runner resolves every location and refuses those.
+GRAMMAR = [
+    *((True, True, p) for p in ("C:\\x", "c:/x", "C:\\", "Z:/", "\\\\server\\share", "\\\\server\\share\\x",
+                                "//server/share/x", "\\\\?\\C:\\x", "\\\\?\\UNC\\server\\share\\x")),
+    *((True, False, p) for p in ("\\x", "/x", "\\", "/", "C:x", "C:", "C:..\\x", "x", ".\\x", "..\\x", "",
+                                 "\\\\server", "\\\\server\\", "\\\\", "\\\\\\x\\y", "\\\\server\\\\share", "1:\\x",
+                                 "CC:\\x", " C:\\x", '"C:\\x"', "\\\\?\\", "C:\\x\0y")),
+    *((False, True, p) for p in ("/", "/x", "/usr/bin", "//x")),
+    *((False, False, p) for p in ("", "x", "./x", "../x", "~/x", "\\x", "C:\\x", "C:x", "/x\0y")),
+]
+
+
+@pytest.mark.parametrize("windows, expected, path", GRAMMAR)
+def test_fully_qualified_gives_one_answer_on_every_host_and_python(windows, expected, path):
+    """pathlib's own parsing of 1:\\x, \\\\server\\ and \\\\server\\\\share differs between Python 3.10 and 3.12."""
+    assert model_eval.fully_qualified(path, windows=windows) is expected
+
+
+def current_drive_forms(target, cwd):
+    """Names for `target` that depend on the current drive (\\x and /x) or on the drive's current directory (C:x)."""
+    drive, rest = os.path.splitdrive(str(target))
+    return [rest, rest.replace("\\", "/"), drive + os.path.relpath(target, cwd)]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows paths depend on the current drive")
+def test_paths_that_depend_on_the_current_drive_never_resolve_a_cli(tmp_path, monkeypatch):
+    planted, appdata, empty, work = (tmp_path / n for n in ("planted", "appdata", "empty", "work"))
+    plant(planted)
+    plant_npm(appdata)
+    empty.mkdir()
+    work.mkdir()
+    monkeypatch.chdir(work)  # the planted programs lie outside the working directory: only the form of the name is wrong
+    monkeypatch.delenv("TRIAGE_GEMINI_CLI", raising=False)
+    forms = list(zip(current_drive_forms(planted, work), current_drive_forms(appdata, work)))
+    # Every form reaches the planted programs from here, and before 3.13 os.path.isabs accepted \x and /x.
+    assert [os.path.isabs(b) for b, _ in forms] == [sys.version_info < (3, 13)] * 2 + [False]
+    for bin_form, appdata_form in forms:
+        assert os.path.isfile(os.path.join(bin_form, "codex.exe"))
+        assert os.path.isfile(os.path.join(appdata_form, NPM_CLAUDE))
+        monkeypatch.setenv("PATH", bin_form)
+        monkeypatch.setenv("APPDATA", str(empty))
+        assert all(model_eval.find_program(name) is None for name in PLANTED), bin_form
+        with pytest.raises(RuntimeError, match="not on PATH"):
+            model_eval.command("codex")
+        with pytest.raises(RuntimeError, match="set TRIAGE_GEMINI_CLI"):
+            model_eval.command("gemini")
+        assert Path(model_eval.command("claude")[0]) == empty / NPM_CLAUDE  # the fallback, not the planted copy
+        monkeypatch.setenv("TRIAGE_GEMINI_CLI", os.path.join(bin_form, "agy.exe"))
+        with pytest.raises(RuntimeError, match="TRIAGE_GEMINI_CLI is unset or not a fully qualified"):
+            model_eval.command("gemini")
+        monkeypatch.delenv("TRIAGE_GEMINI_CLI")
+        monkeypatch.setenv("PATH", "")
+        monkeypatch.setenv("APPDATA", appdata_form)
+        for call in (model_eval.npm_packages, lambda: model_eval.command("claude"), lambda: model_eval.command("codex")):
+            with pytest.raises(RuntimeError, match="APPDATA is unset or not a fully qualified"):
+                call()
+    monkeypatch.setenv("PATH", str(planted))
+    assert model_eval.find_program("codex.exe") == str(planted / "codex.exe")
+
+
+def link_directory(link, target):
+    """A symbolic link from `link` to the folder `target`, or a junction on Windows without the symlink privilege."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            raise
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+
+
+def link_file_or_skip(link, target):
+    link.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.symlink(target, link)
+    except OSError as error:
+        pytest.skip(f"this account cannot create file symbolic links: {error}")
+
+
+def other_names(directory):
+    """Other existing names for `directory`: its last part in swapped case on a case-insensitive file system,
+    and on Windows the \\\\localhost\\c$ administrative share."""
+    text = str(directory)
+    names = [str(directory.parent / directory.name.swapcase())]
+    if os.name == "nt":
+        drive, rest = os.path.splitdrive(text)
+        names.append(f"\\\\localhost\\{drive[0].lower()}$" + rest)
+    return [n for n in names if n != text and os.path.isdir(n) and os.path.samefile(n, text)]
+
+
+def test_absolute_path_entries_that_name_the_working_directory_are_skipped(tmp_path, monkeypatch):
+    work, outside, real = tmp_path / "work", tmp_path / "outside", tmp_path / "real"
+    plant(work)
+    plant(work / "tools" / "bin")
+    plant(real)
+    outside.mkdir()
+    link_directory(outside / "bin", work)
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("APPDATA", str(outside))
+    monkeypatch.delenv("TRIAGE_GEMINI_CLI", raising=False)
+    entries = [str(work), str(work) + os.sep, str(work / "tools" / "bin"), str(outside / ".." / "work"),
+               str(work / "tools" / "bin" / ".." / ".."), str(outside / "bin"), *other_names(work)]
+    for entry in entries:
+        monkeypatch.setenv("PATH", entry)
+        assert all(model_eval.find_program(name) is None for name in PLANTED), entry
+        for vendor in ("codex", "gemini"):
+            with pytest.raises(RuntimeError):
+                model_eval.command(vendor)
+    # A skipped entry moves the search on to the next one, and every entry resolves again from another directory.
+    monkeypatch.setenv("PATH", os.pathsep.join(entries + [str(real)]))
+    assert model_eval.find_program("codex.exe") == str(real / "codex.exe")
+    monkeypatch.chdir(outside)
+    for entry in entries:
+        monkeypatch.setenv("PATH", entry)
+        assert model_eval.find_program("codex.exe") == os.path.join(entry, "codex.exe"), entry
+
+
+def test_a_linked_program_that_resolves_into_the_working_directory_is_refused(tmp_path, monkeypatch):
+    work, bin_dir, appdata, elsewhere = (tmp_path / n for n in ("work", "bin", "appdata", "elsewhere"))
+    plant(work)
+    elsewhere.mkdir()
+    for name in PLANTED:
+        link_file_or_skip(bin_dir / name, work / name)
+    for relative in (NPM_CLAUDE, NPM_CODEX):
+        link_file_or_skip(appdata / relative, work / relative.name)
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.setenv("APPDATA", str(appdata))
+    monkeypatch.delenv("TRIAGE_GEMINI_CLI", raising=False)
+    assert all(model_eval.find_program(name) is None for name in PLANTED)
+    with pytest.raises(RuntimeError, match="The Claude CLI resolves into the working directory"):
+        model_eval.command("claude")
+    with pytest.raises(RuntimeError, match="not on PATH"):
+        model_eval.command("codex")
+    monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(bin_dir / "agy.exe"))
+    with pytest.raises(RuntimeError, match="TRIAGE_GEMINI_CLI resolves into the working directory"):
+        model_eval.command("gemini")
+    monkeypatch.chdir(elsewhere)
+    assert model_eval.command("gemini")[0] == str(bin_dir / "agy.exe")
+    assert model_eval.command("codex")[0] == str(bin_dir / "codex.exe")
+    monkeypatch.setenv("PATH", "")
+    assert model_eval.command("claude")[0] == str(appdata / NPM_CLAUDE)
+    assert model_eval.command("codex")[0] == str(appdata / NPM_CODEX)
+
+
+def test_gemini_cli_and_appdata_inside_the_working_directory_are_refused(tmp_path, monkeypatch):
+    work, outside = tmp_path / "work", tmp_path / "outside"
+    plant(work)
+    plant_npm(work / "appdata")
+    outside.mkdir()
+    link_directory(outside / "appdata", work / "appdata")
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("PATH", "")
+    gemini = [work / "agy.exe", outside / ".." / "work" / "agy.exe", *(Path(n) / "agy.exe" for n in other_names(work))]
+    appdata = [work, work / "appdata", outside / ".." / "work" / "appdata", outside / "appdata",
+               *(Path(n) / "appdata" for n in other_names(work))]
+    for exe in gemini:
+        monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(exe))
+        with pytest.raises(RuntimeError, match="TRIAGE_GEMINI_CLI resolves into the working directory"):
+            model_eval.command("gemini")
+    monkeypatch.delenv("TRIAGE_GEMINI_CLI")
+    for folder in appdata:
+        monkeypatch.setenv("APPDATA", str(folder))
+        for call in (model_eval.npm_packages, lambda: model_eval.command("claude"), lambda: model_eval.command("codex")):
+            with pytest.raises(RuntimeError, match="APPDATA resolves into the working directory"):
+                call()
+    # The same locations are accepted from a directory that does not contain them.
+    monkeypatch.chdir(outside)
+    for exe in gemini:
+        monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(exe))
+        assert model_eval.command("gemini")[0] == str(exe)
+    monkeypatch.setenv("APPDATA", str(work / "appdata"))
+    assert model_eval.command("claude")[0] == str(work / "appdata" / NPM_CLAUDE)
+    assert model_eval.command("codex")[0] == str(work / "appdata" / NPM_CODEX)
+
+
+def test_a_second_name_for_the_working_directory_is_caught_by_file_identity(tmp_path, monkeypatch):
+    """\\\\localhost\\c$\\... on Windows, or a case variant on WSL's /mnt/c, does not start with the working
+    directory's resolved text, so only the file-identity comparison can catch it."""
+    (tmp_path / "work").mkdir()
+    (tmp_path / "other").mkdir()
+    checked = 0
+    for directory, other in ((tmp_path / "work", tmp_path / "other"), (ROOT / "tests", ROOT / "triage")):
+        for name in other_names(directory):
+            if model_eval._canonical(name).startswith(model_eval._canonical(str(directory))):
+                continue  # the text comparison already covers this name
+            checked += 1
+            monkeypatch.chdir(directory)
+            assert model_eval.in_working_directory(name), name
+            assert model_eval.in_working_directory(os.path.join(name, "sub", "agy.exe")), name
+            monkeypatch.chdir(other)
+            assert not model_eval.in_working_directory(name), name
+    if not checked:
+        pytest.skip("no second name for a folder here: case-sensitive file systems and no administrative share")
