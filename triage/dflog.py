@@ -54,17 +54,26 @@ def is_truth_type(name):
     return name.startswith("SIM")
 
 
+# Ground-station link counters. MAV counts the MAVLink packets received on each channel and UART the
+# bytes received on each serial port, so both count the fault injector's PARAM_SET packets
+# (triage/sitl.py set_param) and show when a fault starts and ends. No scored system reads them.
+LINK_TYPES = frozenset({"MAV", "UART"})
+
+
 def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
     """Return (blinded bytes, {reason: number of dropped records}).
 
     Drops (1) every PARM record whose name starts with `parm_prefix`: these record the fault
     injection itself; (2) every record of a simulator-truth type, with the FMT and FMTU records
-    that declare it; (3) embedded files and simulator ground-contact messages. Everything else, including unparseable bytes between records, is copied unchanged.
+    that declare it; (3) embedded files and simulator ground-contact messages; (4) every record of a
+    link-counter type (LINK_TYPES), with the FMT and FMTU records that declare it. Everything else,
+    including unparseable bytes between records, is copied unchanged.
     """
     out = bytearray()
     last = 0
-    dropped = {"parm": 0, "truth": 0, "truth_format": 0}
+    dropped = {"parm": 0, "truth": 0, "truth_format": 0, "link": 0, "link_format": 0}
     truth_ids = set()
+    link_ids = set()
     for pos, kind, length, name in records(data):
         reason = None
         if kind == FMT_TYPE:
@@ -72,10 +81,17 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
             if declared == "FILE" or drop_type(declared):
                 truth_ids.add(data[pos + 3])
                 reason = "truth_format"
+            elif declared in LINK_TYPES:
+                link_ids.add(data[pos + 3])
+                reason = "link_format"
         elif kind in truth_ids:
             reason = "truth"
+        elif kind in link_ids:
+            reason = "link"
         elif name == "FMTU" and length >= 12 and data[pos + 11] in truth_ids:
             reason = "truth_format"
+        elif name == "FMTU" and length >= 12 and data[pos + 11] in link_ids:
+            reason = "link_format"
         elif name == "MSG" and b"SIM Hit ground" in data[pos + 11:pos + length]:
             reason = "sim_msg"
         elif name == "PARM" and b"FILE" in data[pos + 11:pos + 27]:

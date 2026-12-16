@@ -47,13 +47,19 @@ Release 2 was designed, flown at speedup 8 and scored in one session. There was 
 
 Release 1 repeated 31/42 (class, variant, severity) cells and 18/42 exact parameter maps from pilot and dev. Release 2 repeated 0/28 exact parameter maps across all archived pilot, dev, test and test_ext splits. It reused 6/7 (class, variant) pairs on 24/28 flights. Its 25 distinct maps include one RC switch setting used on four flights.
 
-[Read the release 2 scorecard, per-class scores and exact failure cases](results/v2-scorecard.md). Git contains the [exact input packets, labels and predictions](published/v4/holdout/). Download the binary archive and checksum from [Release v2.0.0](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.0). Release 2 uses manifest version 4. The original benchmark below used manifest version 3.
+[Read the release 2 scorecard, per-class scores and exact failure cases](results/v2-scorecard.md). Git contains the [exact input packets, labels and predictions](published/v4/holdout/). Download the binary archive and checksum from [Release v2.0.1](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1). Release 2 uses manifest version 4. The original benchmark below used manifest version 3.
+
+### Blinding fix in v2.0.1
+
+The v2.0.0 blinded binaries kept two autopilot record types, `MAV` and `UART`. They count every MAVLink packet and byte the autopilot received. The fault injector sets each fault with ground-station `PARAM_SET` packets, so these counters show when a fault starts and ends, and how many parameters it sets, without any sensor data. An audit detector that read only these counters found 28 of 28 holdout faults with no false alarm and every onset inside the scoring window.
+
+No scored system read them. The release 2 models received only the telemetry packets, which have no `MAV` or `UART` column, and the rules do not read them. The release 1 agent could load every record type; the audit's scan of the retained release 1 transcripts (72 dev and 108 test sessions, and the pilot) found no session that read them. v2.0.1 removes both record types and changes nothing else in the binaries, so packets, predictions and scores are unchanged. `published/v4/holdout/inventory.json` lists the v2.0.1 digests, `evaluated_bin_sha256` still names the bytes that were scored, and `execution.json` keeps the v2.0.0 digests.
 
 ### Onset timing on the holdout
 
 Every holdout fault starts 42.7 to 52.8 s after arming, and the scoring window runs to 5 s after the event ends. One constant answer, arm time plus 50.8 to 53.6 s, therefore falls inside all 28 windows. Under the published window a hit shows the right class for the flight. It does not show that the onset was located.
 
-`python3 -m triage.onset_diagnostic` scores the committed predictions again with a stricter window, from 2 s before the true onset to 2 s after it. Each model keeps every hit (24, 25 and 24 of 28, largest onset error 1.36 s). The rules drop from 12 hits to 10. The constant onset with the true class drops from 28 hits to 14. This check was added after release 2 was scored. It is a post-hoc diagnostic, not a registered criterion, and it changes no published score: the scorecard and the protocol hashes are as released. A later release should spread onsets over the whole flight.
+`python3 -m triage.onset_diagnostic` scores the committed predictions again with a stricter window, from 2 s before the true onset to 2 s after it. Each model keeps every hit (24, 25 and 24 of 28, largest onset error 1.36 s). The rules drop from 12 hits to 10. The constant onset with the true class drops from 28 hits to 14. This check was added after release 2 was scored. It is a post-hoc diagnostic, not a registered criterion, and it changes no published score: the scorecard regenerates byte for byte, and the diagnostic is outside the protocol hash list. A later release should spread onsets over the whole flight.
 
 ### Reproduce release 2
 
@@ -67,6 +73,8 @@ python3 -m triage.onset_diagnostic
 python3 -m pytest -q tests
 ```
 
+`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Five files changed after v2.0.0: the prediction validator, the blinder, the model runner, the package start-up file and the scorecard's asset link. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
+
 For binary replay, download both assets into the repository root, then run:
 
 ```sh
@@ -75,7 +83,9 @@ tar -xzf sitl-log-triage-v2-holdout-blind-bins.tar.gz -C published/v4/holdout
 python3 -m pytest -q tests/test_holdout.py
 ```
 
-To prepare the identical model observations, run `python3 -m triage.telemetry_packet published/v4/holdout/blind reports/v4/packets`. On Windows with an authenticated CLI, run `python -m triage.model_eval VENDOR reports/v4/packets reports/v4/VENDOR`, substituting `codex`, `claude` or `gemini` for VENDOR in both places. Gemini uses the Google Antigravity CLI selected by `TRIAGE_GEMINI_CLI`. The driver retains successful CLI transcripts locally for audit and parser replay. The input contains only numeric flight observations and the common task instruction. CLI sessions start in fresh temporary directories, and retained predictions must pass tool-activity checks.
+A copy of the v2.0.0 archive also passes: the test blinds it again and checks the result against the v2.0.1 digests.
+
+To prepare the identical model observations, run `python3 -m triage.telemetry_packet published/v4/holdout/blind reports/v4/packets`. On Windows with an authenticated CLI, run `python -m triage.model_eval VENDOR reports/v4/packets reports/v4/VENDOR`, substituting `codex`, `claude` or `gemini` for VENDOR in both places. Gemini uses the Google Antigravity CLI selected by `TRIAGE_GEMINI_CLI`, which must be an absolute path. The runner looks for each CLI only in absolute `PATH` directories and under `%APPDATA%`, never in the working directory, and importing `triage` sets `NoDefaultCurrentDirectoryInExePath` so Windows does not start programs from the working directory either. The driver retains successful CLI transcripts locally for audit and parser replay. The input contains only numeric flight observations and the common task instruction. CLI sessions start in fresh temporary directories, and retained predictions must pass tool-activity checks.
 
 To join new per-flight model records, run `python3 -m triage.collect_predictions published/v4/holdout reports/v4 reports/v4/rescore/predictions`. It checks complete coverage and matching binary and input digests before writing JSONL. For example, rescore Codex with `python3 -m triage.evaluate --data published/v4 --split holdout --predictions reports/v4/rescore/predictions/codex.jsonl --out reports/v4/rescore/codex`. For freshly generated flights, prepare packets from their blind directory, then archive the verified files with `python3 -m triage.seal data/v4/holdout reports/v4/fresh-packets reports/v4/fresh-archive`. Use that archive and its own packets for subsequent model runs.
 
@@ -257,7 +267,7 @@ These come from the independent audit and from the limits recorded during the wo
 | `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
 | `results/` | The score tables as written at each stage. |
 | `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
-| `tests/` | 149 tests covering synthetic fixtures, archived scores, blinding, holdout packets, the prediction validator and the onset diagnostic. One binary replay test requires the v2.0.0 archive. |
+| `tests/` | 158 tests covering synthetic fixtures, archived scores, blinding (link counters included), holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup. One binary replay test requires the v2.0.1 archive (a v2.0.0 copy is blinded again and checked against the v2.0.1 digests). One program-lookup test runs only on Windows. |
 
 ### Release 1 material held back
 
@@ -314,7 +324,9 @@ The sandbox, layer by layer:
 | Scoring outside | Only `triage.evaluate` reads labels. It runs after the agent has finished. |
 
 `tests/test_agent_sandbox.py` (16 tests) checks the sandbox copy and the jail on fixtures. Blinding removes the
-simulator-truth records and every `SIM_` parameter record from a log. Blinded logs are named by a random 12-hex id
+simulator-truth records and every `SIM_` parameter record from a log. The release 1 logs also kept the `MAV` and
+`UART` link counters, which carry the injection times. No retained session read them (see
+[Blinding fix in v2.0.1](#blinding-fix-in-v201)), and the blinder now removes them as well. Blinded logs are named by a random 12-hex id
 with no link to the run, the seed or the fault.
 
 ## How to reproduce
@@ -400,6 +412,7 @@ This writes predictions, a metrics table, a metrics JSON file and a failure repo
 From Git Bash on Windows, in the repository directory:
 
 ```
+export NoDefaultCurrentDirectoryInExePath=1
 python agent/run_agent.py --require-frozen --blind data/v3/test/blind --name test --variant plain --out reports/v3/test/agent-plain.jsonl
 python agent/run_agent.py --require-frozen --blind data/v3/test/blind --name test --variant baseline --baseline reports/v3/test/baseline.jsonl --out reports/v3/test/agent-baseline.jsonl
 ```
@@ -417,7 +430,9 @@ python3 -m triage.compare --data data/v3 --split test --baseline reports/v3/test
 
 ### Plug in another tool
 
-1. Give the tool a copy of `data/<tag>/<split>/blind/` and nothing else from this repository.
+1. Give the tool a copy of `data/<tag>/<split>/blind/` and nothing else from this repository. Blind directories
+   written before v2.0.1 still hold the `MAV` and `UART` link counters. Rewrite them from the raw logs first with
+   `python3 -m triage.generate --manifest v3 --split <split> --reblind`.
 2. The tool writes one JSON line for each log in the format of `triage/schema.py`. The validator rejects a line with its line number when a number is not finite, `onset_s` or a cost is negative, `end_s` is before `onset_s`, or `confidence` is outside 0 to 1.
 3. Score the file with `python3 -m triage.evaluate`.
 
@@ -425,7 +440,7 @@ The tool must never see labels, raw logs, `manifest/`, `published/`, `results/` 
 
 ## Running it elsewhere
 
-Release 2 can be rescored from the compact packets and published predictions in a fresh clone. Load the [v2.0.0 binary asset](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.0) to re-render the packets and replay the rules. The following driver constraints concern Release 1.
+Release 2 can be rescored from the compact packets and published predictions in a fresh clone. Load the [v2.0.1 binary asset](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1) to re-render the packets and replay the rules. The following driver constraints concern Release 1.
 
 The work ran on one Windows machine with WSL. Some of its assumptions sit in the eight frozen agent files, which
 cannot be edited without changing the hash that every prediction carries. `--require-frozen` refuses to run when
@@ -440,6 +455,12 @@ the hash differs. On another machine, either meet the constraints below, or edit
 - **Path of `claude.exe`.** The driver runs
   `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`, where a global npm install of Claude Code
   puts it on Windows. Another install location is not found. The saved runs used version 2.1.332.
+- **Working directory on Windows.** The frozen `agent/run_agent.py` and `agent/sandbox.py` start `git` and
+  `wsl.exe` by bare name, and the driver builds the `claude.exe` path from `%APPDATA%`, which becomes a path
+  relative to the working directory when `APPDATA` is unset. Windows looks for a bare program name in the working
+  directory before `PATH`. Start the driver from the repository root with `APPDATA` set, after
+  `export NoDefaultCurrentDirectoryInExePath=1` in Git Bash. The driver does not import `triage`, so the guard in
+  `triage/__init__.py` does not cover it, and both files stay as frozen because `agent/FROZEN.json` pins them.
 - **System `pymavlink` and `numpy`.** The jail (`agent/jail.sh`) mounts `/usr` read-only and nothing else from the
   distro: no home directory and no virtual environment. `python3` and both packages must be importable from under
   `/usr` in the WSL distro (for example `/usr/lib/python3/dist-packages` or `/usr/local`). A `pip install --user`

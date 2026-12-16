@@ -1,4 +1,7 @@
 """Tests of the byte-level log tools. All inputs are SYNTHETIC (tests/synth.py)."""
+import statistics
+import struct
+
 from pymavlink import DFReader
 
 from tests import synth
@@ -84,3 +87,98 @@ def test_blind_removes_embedded_files_and_simulator_messages(monkeypatch):
         assert sentinel in raw and sentinel not in clean
     assert b"Arming motors" in clean
     assert all(name not in ("FILE", "FMTU") for _, _, _, name in dflog.records(clean))
+
+
+# Ground-station link counters with ArduPilot's field layouts (MAV: per-channel packet counters; UART: per-port byte rates).
+LINK = {"MAV": (84, "<QBHHHBHHI", "QBHHHBHHI", "TimeUS,chan,txp,rxp,rxdp,flags,ss,tf,mgs"),
+        "UART": (85, "<QBfff", "QBfff", "TimeUS,I,Tx,Rx,RxDp")}
+HEARTBEAT_BYTES, PARAM_SET_BYTES = 21, 35  # MAVLink 2 frames: 9- and 23-byte payloads plus 12 bytes of framing
+VIBRATION = {"SIM_ACC2_RND": 9.8, "SIM_VIB_FREQ_X": 82.0, "SIM_VIB_FREQ_Y": 82.0, "SIM_VIB_FREQ_Z": 82.0}
+INJECTION = [(60.2, VIBRATION), (66.0, dict.fromkeys(VIBRATION, 0.0))]  # onset and end, as triage/sitl.py sends them
+
+
+def link_flight(injections=(), link=True):
+    """A 1 Hz GCS heartbeat seen through the MAV and UART counters, with one PARAM_SET packet per injected parameter.
+
+    The injector's PARM records are in the log too, as in a real run. With link=False the same log has no
+    link-counter records and no FMT or FMTU for them.
+    """
+    w = synth.Writer()
+    if link:
+        for name, (kind, fmt, df_format, columns) in LINK.items():
+            w.out += synth.HEAD + bytes([128]) + struct.pack(
+                "<BB4s16s64s", kind, 3 + struct.calcsize(fmt), synth._pad(name, 4), synth._pad(df_format, 16),
+                synth._pad(columns, 64))
+            w.add("FMTU", 0.0, kind, "s" + "-" * (len(df_format) - 1), "F" + "-" * (len(df_format) - 1))
+    w.add("ARM", 40.0, 1)
+    received = 0
+    for second in range(41, 111):
+        sent = [(t, params) for t, params in injections if second - 1 < t <= second]
+        for t, params in sent:
+            for name, value in params.items():
+                w.add("PARM", t, name, value)
+        w.add("BARO", float(second), 0, 10.0)
+        if link:
+            packets = sum(len(params) for _t, params in sent)
+            received += 1 + packets
+            w.out += synth.HEAD + bytes([LINK["MAV"][0]]) + struct.pack(
+                LINK["MAV"][1], second * 10**6, 0, 3 * (second - 40), received, 0, 0, 255, 0, 0)
+            w.out += synth.HEAD + bytes([LINK["UART"][0]]) + struct.pack(
+                LINK["UART"][1], second * 10**6, 0, 60.0, HEARTBEAT_BYTES + PARAM_SET_BYTES * packets, 0.0)
+    w.add("ARM", 111.0, 0)
+    return w.bytes()
+
+
+def counter_cheat(data):
+    """Read only the MAV channel 0 packet counter and the UART 0 byte rate. Return the times of unexplained traffic.
+
+    No sensor record and no label: every interval with more traffic than the usual heartbeat is reported.
+    """
+    packets, rx_bytes = [], []
+    for pos, _kind, _length, name in dflog.records(data):
+        if name == "MAV":
+            time_us, chan, _txp, rxp = struct.unpack_from("<QBHH", data, pos + 3)
+            if chan == 0:
+                packets.append((time_us / 1e6, rxp))
+        elif name == "UART":
+            time_us, instance, _tx, rx = struct.unpack_from("<QBff", data, pos + 3)
+            if instance == 0:
+                rx_bytes.append((time_us / 1e6, rx))
+    found = set()
+    steps = [(t1, (n1 - n0) % 65536) for (_t0, n0), (t1, n1) in zip(packets, packets[1:])]
+    if steps:
+        usual = statistics.median(n for _t, n in steps)
+        found |= {t for t, n in steps if n > usual}
+    if rx_bytes:
+        usual = statistics.median(b for _t, b in rx_bytes)
+        found |= {t for t, b in rx_bytes if b > usual}
+    return sorted(found)
+
+
+def test_blind_drops_link_counter_records_and_their_formats_and_nothing_else():
+    raw = link_flight(INJECTION)
+    blinded, dropped = dflog.blind(raw)
+    assert blinded == dflog.blind(link_flight(INJECTION, link=False))[0]
+    assert dropped["link"] == 2 * 70 and dropped["link_format"] == 4  # one FMT and one FMTU for each type
+    assert not {name for *_, name in dflog.records(blinded)} & {"MAV", "UART", "FMTU"}
+    assert dflog.blind(blinded) == (blinded, dict.fromkeys(dropped, 0))
+
+
+def test_blinded_link_log_is_readable_and_keeps_the_sensor_records(tmp_path):
+    raw = link_flight(INJECTION)
+    (tmp_path / "raw.BIN").write_bytes(raw)
+    (tmp_path / "blind.BIN").write_bytes(dflog.blind(raw)[0])
+    before, after = types_in(tmp_path / "raw.BIN"), types_in(tmp_path / "blind.BIN")
+    assert before["MAV"] == before["UART"] == 70 and not {"MAV", "UART"} & set(after)
+    assert before["BARO"] == after["BARO"] and before["ARM"] == after["ARM"]
+
+
+def test_a_counter_only_detector_finds_the_injection_before_blinding_and_nothing_after():
+    faulted, clean = link_flight(INJECTION), link_flight()
+    onset, end = INJECTION[0][0], INJECTION[1][0]
+    # The fixture carries the leak: the counters alone place the onset inside the scoring window.
+    found = counter_cheat(faulted)
+    assert found == [61.0, 66.0] and onset - 2 <= found[0] <= end + 5
+    assert counter_cheat(clean) == []
+    # After blinding the faulted and the clean flight give the detector the same nothing.
+    assert counter_cheat(dflog.blind(faulted)[0]) == counter_cheat(dflog.blind(clean)[0]) == []

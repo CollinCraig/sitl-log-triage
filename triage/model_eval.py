@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tempfile
 import time
@@ -17,23 +16,56 @@ from . import schema
 MODELS = {"claude": "claude-opus-5-5", "codex": "gpt-6.2-astra", "gemini": "gemini-4-neon-medium"}
 
 
+def find_program(name):
+    """Return the absolute path of `name` from an absolute PATH entry, or None. Never the current directory.
+
+    shutil.which before Python 3.12 searches the current directory first on Windows, and on any platform it
+    follows relative or empty PATH entries, which also mean the current directory.
+    """
+    if os.path.dirname(name):
+        raise ValueError(f"expected a bare program name: {name}")
+    suffixes = [""]
+    if os.name == "nt" and not os.path.splitext(name)[1]:
+        suffixes = [s for s in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if s]
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        entry = entry.strip().strip('"')
+        if not entry or not os.path.isabs(entry):
+            continue
+        for suffix in suffixes:
+            candidate = os.path.join(entry, name + suffix)
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                return candidate
+    return None
+
+
+def npm_packages():
+    """The global npm package directory under %APPDATA%. Refuse rather than build a path relative to the working directory."""
+    appdata = os.environ.get("APPDATA", "")
+    if not os.path.isabs(appdata):
+        raise RuntimeError("APPDATA is unset or not an absolute path: cannot locate the npm-installed CLI")
+    return Path(appdata) / "npm/node_modules"
+
+
 def command(vendor):
-    npm = Path(os.environ.get("APPDATA", "")) / "npm/node_modules"
     if vendor == "gemini":
-        exe = os.environ.get("TRIAGE_GEMINI_CLI") or shutil.which("agy")
+        exe = os.environ.get("TRIAGE_GEMINI_CLI") or find_program("agy")
         if not exe:
             raise RuntimeError("set TRIAGE_GEMINI_CLI to the authenticated Antigravity executable")
+        if not os.path.isabs(exe):
+            raise RuntimeError("TRIAGE_GEMINI_CLI must be an absolute path")
         return [exe, "--model", MODELS[vendor], "--sandbox", "--disable-slash-commands",
                 "--input-format", "stream-json", "--output-format", "stream-json", "--print", ""]
     if vendor == "claude":
-        exe = shutil.which("claude.exe") or npm / "@anthropic-ai/claude-code/bin/claude.exe"
+        exe = find_program("claude.exe") or npm_packages() / "@anthropic-ai/claude-code/bin/claude.exe"
         return [str(exe), "-p", "--safe-mode", "--no-chrome", "--strict-mcp-config", "--tools", "",
                 "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
                 "--permission-mode", "dontAsk", "--system-prompt", "Interpret the supplied numeric flight telemetry.",
                 "--model", MODELS[vendor], "--effort", "medium", "--output-format", "stream-json", "--verbose"]
-    exe = shutil.which("codex.exe")
+    exe = find_program("codex.exe")
     if not exe:
-        exe = next((npm / "@openai/codex/node_modules").glob("**/bin/codex.exe"))
+        exe = next((npm_packages() / "@openai/codex/node_modules").glob("**/bin/codex.exe"), None)
+        if exe is None:
+            raise RuntimeError("codex.exe is not on PATH or under the global npm packages")
     args = [str(exe), "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
             "-s", "read-only", "-m", MODELS[vendor], "-c", 'model_reasoning_effort="medium"',
             "-c", "project_doc_max_bytes=0", "-c", "suppress_unstable_features_warning=true", "-c", 'web_search="disabled"', "--enable", "skip_host_skill_discovery"]
@@ -83,7 +115,6 @@ def child_env():
 
 
 def predict(vendor, prompt, transcript=None):
-    args = command(vendor)
     env = child_env()
     digest = hashlib.sha256(prompt.encode()).hexdigest()
     if transcript and transcript.exists():
@@ -92,6 +123,7 @@ def predict(vendor, prompt, transcript=None):
             raise ValueError("transcript input mismatch")
         events, elapsed, version = saved["events"], saved["elapsed"], saved["version"]
     else:
+        args = command(vendor)  # a transcript replay starts no CLI, so it needs none
         with tempfile.TemporaryDirectory(prefix="flight-observation-") as cwd:
             if vendor == "gemini":
                 prompt = json.dumps({"event": "user", "message": {"role": "user", "content": prompt}}) + "\n"

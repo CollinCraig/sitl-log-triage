@@ -220,4 +220,4 @@ def test_the_scoring_rule_the_diagnostic_borrows_is_still_the_frozen_one():
     pinned = dict(reversed(line.split("  ")) for line in
                   (ROOT / "results/v2-protocol.sha256").read_text(encoding="utf-8").splitlines())
     assert hashlib.sha256((ROOT / "triage/evaluate.py").read_bytes()).hexdigest() == pinned["triage/evaluate.py"]
-    assert "triage/onset_diagnostic.py" not in pinned and "triage/schema.py" not in pinned
+    assert "triage/onset_diagnostic.py" not in pinned  # a post-hoc diagnostic, not part of the protocol

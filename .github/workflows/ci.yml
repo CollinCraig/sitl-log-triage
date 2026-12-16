@@ -36,7 +36,9 @@ jobs:
         run: >
           python -m pytest -q tests
           --deselect tests/test_agent_sandbox.py::test_the_jail_cannot_reach_labels_repository_or_network
-      - name: The frozen protocol files are unchanged
+      # The list covers the scoring code, every triage module it imports and the manifests it reads.
+      # Files changed since v2.0.0 are listed, with the reason, in published/v4/holdout/execution.json.
+      - name: The protocol files match results/v2-protocol.sha256
         run: sha256sum -c results/v2-protocol.sha256
       - name: The release 2 scorecard regenerates byte for byte from the committed predictions
         run: python -m triage.scorecard | diff - results/v2-scorecard.md

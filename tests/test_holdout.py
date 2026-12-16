@@ -1,3 +1,4 @@
+import ast
 import copy
 import hashlib
 import json
@@ -6,7 +7,7 @@ from collections import Counter
 
 import pytest
 
-from triage import baseline, holdout, logread, schema
+from triage import baseline, dflog, holdout, logread, schema
 from triage.faults import CLASSES
 from triage.manifest import dumps
 from triage.model_eval import MODELS
@@ -124,21 +125,42 @@ def test_scorecard_is_current_and_sessions_reconcile():
         assert receipt["accepted_sessions"] == len(ids)
         assert set(receipt["transcript_sha256"]) == ids
 
-def test_local_binary_archive():
+def test_local_binary_archive(tmp_path):
     locations = [p for p in (SPLIT / "blind", ROOT / "data/v4/holdout/blind") if p.is_dir()]
     if not locations:
-        pytest.skip("optional v2.0.0 binary asset is absent")
+        pytest.skip("optional binary asset is absent")
     inventory = json.loads((SPLIT / "inventory.json").read_bytes())
+    superseded = json.loads((SPLIT / "execution.json").read_bytes())["receipt_notes"]["v2_0_0_bin_sha256"]
+    assert set(superseded) == set(inventory)
     predictions = schema.read_predictions(SPLIT / "predictions/baseline.jsonl")
     for directory in locations:
         assert {p.name for p in directory.iterdir()} == {f"{i}.BIN" for i in inventory}
         for i, row in inventory.items():
             path = directory / f"{i}.BIN"
-            assert check_blind(path) == row["bin_sha256"]
-            assert not any(marker in path.read_bytes() for marker in (b"FILE", b"storage.bin", b"SIM Hit ground"))
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() == superseded[i]:
+                # A v2.0.0 copy still holds the MAV and UART link counters. It is no longer valid model input,
+                # and blinding it again must remove those records only and give exactly the v2.0.1 file.
+                with pytest.raises(ValueError, match="simulator truth"):
+                    check_blind(path)
+                names = [name for *_, name in dflog.records(data)]
+                data, dropped = dflog.blind(data)
+                assert {k for k, n in dropped.items() if n} == {"link", "link_format"}
+                assert dropped["link"] == names.count("MAV") + names.count("UART") > 0
+                path = tmp_path / f"{i}.BIN"
+                path.write_bytes(data)
+            assert check_blind(path) == row["bin_sha256"] and len(data) == row["bytes"]
+            assert not any(marker in data for marker in (b"FILE", b"storage.bin", b"SIM Hit ground"))
+            declared = {data[p + 5:p + 9].split(b"\0")[0].decode() for p, kind, _l, _n in dflog.records(data)
+                        if kind == dflog.FMT_TYPE}
+            assert not declared & (dflog.LINK_TYPES | {"FILE"}) and not any(dflog.is_truth_type(n) for n in declared)
             log = logread.load(path)
             assert render(log).encode() == (SPLIT / "packets" / f"{i}.txt").read_bytes()
             assert baseline.triage(log) == predictions[i]["predictions"]
+
+
+def pinned_protocol():
+    return dict(reversed(line.split("  ")) for line in (ROOT / "results/v2-protocol.sha256").read_text().splitlines())
 
 
 def test_release_protocol_hashes():
@@ -148,5 +170,51 @@ def test_release_protocol_hashes():
         expected, name = line.split("  ")
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == expected, name
         files.add(name)
+    assert len(files) == len(entries)
     assert {"manifest/v4.json", "triage/baseline.py", "triage/evaluate.py", "triage/model_eval.py",
-            "triage/telemetry_packet.py", "triage/dflog.py", "triage/seal.py", "triage/holdout.py"} <= files
+            "triage/telemetry_packet.py", "triage/dflog.py", "triage/seal.py", "triage/holdout.py",
+            "triage/schema.py", "triage/faults.py", "triage/logread.py", "triage/scorecard.py",
+            "triage/collect_predictions.py"} <= files
+
+
+def triage_imports(path):
+    """The triage modules a source file imports, as repository paths."""
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.level == 1:
+            names |= {node.module.split(".")[0]} if node.module else {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module == "triage":
+            names |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith("triage."):
+            names.add(node.module.split(".")[1])
+        elif isinstance(node, ast.Import):
+            names |= {a.name.split(".")[1] for a in node.names if a.name.startswith("triage.")}
+    return {f"triage/{n}.py" for n in names if (ROOT / "triage" / f"{n}.py").is_file()}
+
+
+def test_protocol_hashes_cover_everything_the_hashed_code_runs():
+    """No file that the scoring, packet, blinding or sealing code imports or reads may change unhashed (audit SLT-3)."""
+    pinned = set(pinned_protocol())
+    needed = {"triage/__init__.py", holdout.PLAN.relative_to(ROOT).as_posix(),
+              *(f"manifest/{tag}.json" for tag in holdout.ARCHIVE)}
+    todo = sorted(n for n in pinned if n.endswith(".py")) + ["triage/scorecard.py", "triage/collect_predictions.py"]
+    seen = set()
+    while todo:
+        name = todo.pop()
+        if name not in seen:
+            seen.add(name)
+            needed.add(name)
+            todo.extend(triage_imports(ROOT / name))
+    assert sorted(needed - pinned) == []
+
+
+def test_every_protocol_change_after_release_is_recorded():
+    pinned = pinned_protocol()
+    notes = json.loads((SPLIT / "execution.json").read_bytes())["receipt_notes"]
+    released, changes = notes["release_v2_0_0_protocol_sha256"], notes["protocol_changes_after_v2_0_0"]
+    assert set(released) == set(pinned) and set(changes) <= set(pinned)
+    for name, digest in pinned.items():
+        if name in changes:
+            assert digest != released[name], f"{name} is listed as changed but matches v2.0.0"
+        else:
+            assert digest == released[name], f"{name} changed after v2.0.0 without a note in execution.json"
