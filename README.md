@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/CollinCraig/sitl-log-triage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CollinCraig/sitl-log-triage/actions/workflows/ci.yml)
 
-![sitl-log-triage: blinded ArduPilot SITL logs scored for fault class and onset, with release 2 holdout results](docs/assets/sitl-log-triage-preview.png)
+![sitl-log-triage: blinded ArduPilot SITL logs scored for fault class and onset, and what the release 2 holdout showed](docs/assets/sitl-log-triage-preview.png)
 
 `sitl-log-triage` is a benchmark for diagnosing faults from ArduPilot Copter
 simulator logs. Each flight is clean or has one injected fault from seven
@@ -18,36 +18,38 @@ binaries are a release asset.
 temporary fault per flight. Nothing here measures real aircraft. Each model
 had one pass, so the numbers say nothing about run-to-run spread.
 
-## Release 2 results
+## What release 2 found
 
 The release 2 holdout has 40 new logs flown on 2026-12-04: four flights for
 each of the seven fault classes and 12 clean flights. None of the 28
 injections reuses an exact parameter map from any earlier split, and every
-injected parameter is outside the range seen in development.
+injected parameter is outside the range seen in development. Three models
+and a set of frozen rules each had one pass.
 
-| System | Event macro F1 | Hits / 28 | False reports | Clean flights flagged | Mean s/log |
-|---|---:|---:|---:|---:|---:|
-| Frozen rules v1 | 0.376 | 12 | 74 | 10 of 12 | 0.72 |
-| Claude Opus 5.5 | 0.857 | 24 | 0 | 0 of 12 | 6.02 |
-| GPT-6.2 Astra | 0.914 | 25 | 0 | 0 of 12 | 6.70 |
-| Gemini 4 Neon Medium | 0.857 | 24 | 0 | 0 of 12 | 28.65 |
-
-What stands out:
-
-- **Every model found all 24 non-barometer faults** and made zero false reports.
-- **The weak barometer drifts were the hard part.** The holdout drifts on the
-  second barometer were 0.035 to 0.065 m/s. Across three models and four
-  flights, one of 12 answers was a hit: Astra on the strongest drift.
+- **The first blinded binaries leaked fault timing.** The v2.0.0 logs kept
+  the `MAV` and `UART` link counters. The injector sets faults with
+  ground-station `PARAM_SET` packets, so those counters jump at every
+  injection, and an audit detector reading nothing else found every fault
+  with no false alarm. No scored system read them, but anyone using the
+  binaries could have. v2.0.1 strips both record types and nothing else.
+- **Weak barometer drifts were the hard part.** Every model found every
+  fault outside the barometer class. The holdout drifts on the second
+  barometer were 0.035 to 0.065 m/s, and across three models and four
+  flights only one answer was a hit, on the strongest drift.
 - **The rules mostly failed on vibration.** They join IMU 0 spikes up to five
-  seconds apart, which produced 63 of their 74 false reports and flagged 10 of
-  12 clean flights.
+  seconds apart, which produced 63 of their 74 false reports and flagged most
+  clean flights.
+- **The rules could only reach 16 of 28 faults directly.** Twelve injections
+  hit channels they never read (GPS altitude, the second barometer, the
+  second IMU), so their score understates what a rules approach could do.
 - **The models are not ranked.** One event separates them, on one pass each.
 
 All three models got the same numeric view of each log: a 31-column table of
 one-second telemetry aggregates, with no filenames, log messages, labels or
 rule output. The rules read the same binaries at native sample rates.
 
-Per-class scores and every miss and false report, flight by flight:
+Scores for every system: [docs/RESULTS.md](docs/RESULTS.md). Per-class
+scores and every miss and false report, flight by flight:
 [results/v2-scorecard.md](results/v2-scorecard.md).
 
 ## Read this before quoting the numbers
@@ -56,21 +58,14 @@ Per-class scores and every miss and false report, flight by flight:
   starts 42.7 to 52.8 s after arming, and a hit counts from 2 s before onset
   to 5 s after the fault ends. One constant guess, arm time plus 50.8 to
   53.6 s, lands inside all 28 windows. A post-hoc check with a strict window
-  (2 s either side of the true onset) keeps every model hit (24, 25 and 24,
-  largest onset error 1.36 s), drops the rules from 12 to 10, and drops the
-  constant guess from 28 to 14. That check changes no published score. A
-  later release should spread onsets over the whole flight.
-- **The v2.0.0 binaries leaked fault timing; v2.0.1 fixes it.** The blinded
-  logs kept the `MAV` and `UART` link counters, which count every MAVLink
-  packet the autopilot receives. The injector sets faults with ground-station
-  `PARAM_SET` packets, so an audit detector reading only those counters found
-  28 of 28 faults with no false alarm. No scored system read them: the models
-  got telemetry packets without those columns, and the rules never read them.
-  v2.0.1 removes both record types and nothing else, so packets, predictions
-  and scores are unchanged.
-- **The rules could only reach 16 of 28 directly.** Twelve injections hit
-  channels the frozen rules never read (GPS altitude, the second barometer,
-  the second IMU).
+  (2 s either side of the true onset) keeps every model hit but cuts the
+  constant guess in half; the numbers are in [docs/RESULTS.md](docs/RESULTS.md).
+  That check changes no published score. A later release should spread
+  onsets over the whole flight.
+- **The leak fix changes no score.** v2.0.1 removes only the link-counter
+  records, so telemetry packets, predictions and scores are the same as
+  v2.0.0. The models got telemetry packets without those columns, and the
+  rules never read them.
 - **Small numbers.** Four faults per class and 12 clean flights. Per-class
   figures are a rough guide.
 - **No preregistration.** Release 2 was designed, flown and scored in one
@@ -156,19 +151,16 @@ changes without such a note.
 
 ## Release 1 in brief
 
-The original benchmark scored a frozen Claude agent with one jailed Python tool
-against the same rules on 54 held-out flights (42 faults, 12 clean). An
-independent audit by a separate agent found it "sound with caveats":
-
-> On 54 held-out ArduPilot simulator logs with 42 single injected faults and 12 clean flights, a frozen Claude agent
-> with one blinded-log Python tool scored 0.971 seven-fault-class event macro F1 against 0.606 for the frozen rules, a
-> gain of 0.365 (paired log-bootstrap 95% interval 0.243 to 0.536), and neither flagged a clean flight.
-
-Release 1 shared fault mechanisms with development: 31 of 42 test faults
-repeated a (class, variant, severity) cell from pilot or dev. Release 2
-repeats none of the exact parameter maps from any archived split. Results, the registered bar, cost, the sandbox and all 16
-audit caveats are in [docs/REFERENCE.md](docs/REFERENCE.md#release-1-original-comparison),
-and the overlap rescoring is in [results/v1-overlap.md](results/v1-overlap.md).
+The original benchmark scored a frozen Claude agent with one jailed Python
+tool against the same rules on 54 held-out flights (42 faults, 12 clean).
+Its weakness was overlap: 31 of 42 test faults repeated a (class, variant,
+severity) cell from pilot or dev, so it partly measured recall of familiar
+faults. Release 2 repeats none of the exact parameter maps from any
+archived split. Scores and the audit summary are in
+[docs/RESULTS.md](docs/RESULTS.md#release-1-original-comparison), the
+registered bar, cost, sandbox and audit caveats are in
+[docs/REFERENCE.md](docs/REFERENCE.md#release-1-original-comparison), and the
+overlap rescoring is in [results/v1-overlap.md](results/v1-overlap.md).
 
 ## What is in this repository
 
@@ -180,13 +172,14 @@ and the overlap rescoring is in [results/v1-overlap.md](results/v1-overlap.md).
 | `manifest/` | Registered run plans for every release |
 | `agent/` | The frozen release 1 agent, its prompt and its sandbox |
 | `published/v3/` | Release 1 labels and predictions for dev and test |
-| `tests/` | 234 tests: fixtures, archived scores, blinding, packets, hash coverage, validator, program launch |
+| `tests/` | Fixtures, archived scores, blinding, packets, hash coverage, validator, program launch |
 | `EVAL-PLAN.md`, `FAULTS.md` | The registered plan and the simulator parameters of each fault |
 
 The full table is in [docs/REFERENCE.md](docs/REFERENCE.md#what-is-in-this-repository).
 
 ## Docs
 
+- [docs/RESULTS.md](docs/RESULTS.md): score tables for both releases
 - [docs/REFERENCE.md](docs/REFERENCE.md): release 2 method and caveats, release 1 results and audit, sandbox, reproduction, running elsewhere
 - [results/v2-scorecard.md](results/v2-scorecard.md): release 2 per-class scores and every failure case
 - [results/v1-overlap.md](results/v1-overlap.md): release 1 rescored by fault overlap

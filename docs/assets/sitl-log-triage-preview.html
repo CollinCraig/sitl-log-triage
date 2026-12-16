@@ -5,14 +5,13 @@
   mavguard-rs/docs/assets/mavguard-preview.html.
 
   Every number comes from the repo:
-    - macro F1, hits, false reports, clean flights flagged, mean s/log:
-      results/v2-scorecard.md (summary table)
-    - 24 non-barometer faults per model, 1 of 12 barometer answers a hit,
-      0.035 to 0.065 m/s drift, 63 of 74 vibration false reports:
+    - 1 of 12 barometer answers a hit, 0.035 to 0.065 m/s drift,
+      63 of 74 vibration false reports, 16 of 28 direct-channel ceiling:
       results/v2-scorecard.md (per-class table and setpoint table)
-    - direct-channel ceiling 16 of 28: results/v2-scorecard.md
-    - strict-window hits 24 / 25 / 24, rules 12 to 10, constant onset 28 to 14,
-      largest model onset error 1.36 s: python3 -m triage.onset_diagnostic
+    - 28 of 28 link-counter detections in v2.0.0: docs/REFERENCE.md (Blinding fix in v2.0.1)
+    - 42.7 to 52.8 s onsets, one constant guess inside all 28 windows:
+      python3 -m triage.onset_diagnostic
+    - score tables are in docs/RESULTS.md, not on this graphic
     - 25 protocol files: results/v2-protocol.sha256
     - ArduPilot fb773567, Copter 4.7.2, flown 2026-12-04: results/v2-scorecard.md
 
@@ -86,6 +85,9 @@
   }
   .row > span:not(:first-child) { justify-self: end; font-variant-numeric: tabular-nums; }
   .row.head { border-top: 0; padding: 2px 0 5px; }
+  .row.find { grid-template-columns: 1fr 130px 150px; padding: 8px 0; }
+  .row.find:first-child { border-top: 0; }
+  .row.find .tag { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12.5px; color: #a3a3a3; }
   .row.head span { font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase; color: #8a8a8a; }
   .row .num { font-weight: 600; }
   .pill {
@@ -146,16 +148,16 @@
       <div class="guard-head">
         <div>
           <div class="label">Scored on class and onset</div>
-          <div class="node-title">Holdout results</div>
+          <div class="node-title">What the holdout showed</div>
         </div>
-        <div class="stages">one pass each &middot; <span class="mono">results/v2-scorecard.md</span></div>
+        <div class="stages">one pass each &middot; scores in <span class="mono">docs/RESULTS.md</span></div>
       </div>
       <div class="rows">
-        <div class="row head"><span>System</span><span>Macro F1</span><span>Hits</span><span>False reports</span><span>Clean flagged</span></div>
-        <div class="row"><span>Frozen rules v1 <span class="dim">(native-rate binaries)</span></span><span class="num">0.376</span><span>12 / 28</span><span class="pill p-red">74</span><span class="pill p-red">10 / 12</span></div>
-        <div class="row"><span>Claude Opus 5.5</span><span class="num">0.857</span><span>24 / 28</span><span class="pill p-green">0</span><span class="pill p-green">0 / 12</span></div>
-        <div class="row"><span>GPT-6.2 Astra</span><span class="num">0.914</span><span>25 / 28</span><span class="pill p-green">0</span><span class="pill p-green">0 / 12</span></div>
-        <div class="row"><span>Gemini 4 Neon Medium</span><span class="num">0.857</span><span>24 / 28</span><span class="pill p-green">0</span><span class="pill p-green">0 / 12</span></div>
+        <div class="row find"><span>v2.0.0 link counters revealed every injection</span><span class="tag">MAV, UART</span><span class="pill p-amber">FIXED v2.0.1</span></div>
+        <div class="row find"><span>Weak second-barometer drifts <span class="dim">(0.035 to 0.065 m/s)</span></span><span class="tag">barometer</span><span class="pill p-red">MOSTLY MISSED</span></div>
+        <div class="row find"><span>Rules joined IMU 0 spikes up to 5 s apart</span><span class="tag">vibration</span><span class="pill p-red">FALSE REPORTS</span></div>
+        <div class="row find"><span>12 injections on channels the rules never read</span><span class="tag">rules</span><span class="pill p-amber">COVERAGE GAP</span></div>
+        <div class="row find"><span>Every non-barometer fault found, no false reports</span><span class="tag">models</span><span class="pill p-green">NOT RANKED</span></div>
       </div>
     </div>
     <div class="arrow">&#10140;</div>
@@ -167,15 +169,15 @@
   </section>
 
   <section class="stats">
-    <div class="card green">
-      <div class="label">Non-barometer faults</div>
-      <div class="value">24 of 24 <small>per model</small></div>
-      <div class="detail"><b>Every model found all of them</b> and made zero false reports on 40 flights.</div>
-    </div>
     <div class="card amber">
+      <div class="label">Leak in the first binaries</div>
+      <div class="value">28 of 28 <small>from counters alone</small></div>
+      <div class="detail"><b>No scored system read them.</b> v2.0.1 strips <span class="mono">MAV</span> and <span class="mono">UART</span>; scores unchanged.</div>
+    </div>
+    <div class="card red">
       <div class="label">Weak barometer drifts</div>
       <div class="value">1 of 12 <small>answers hit</small></div>
-      <div class="detail">Second barometer, 0.035 to 0.065 m/s. Only Astra caught one, the strongest.</div>
+      <div class="detail">Second barometer, 0.035 to 0.065 m/s. Only the strongest drift was caught.</div>
     </div>
     <div class="card red">
       <div class="label">Rule false reports</div>
@@ -183,9 +185,9 @@
       <div class="detail">IMU 0 spikes joined up to 5 s apart. The rules could reach 16 of 28 directly.</div>
     </div>
     <div class="card blue">
-      <div class="label">Strict onset check</div>
-      <div class="value">24 / 25 / 24 <small>kept</small></div>
-      <div class="detail">Post-hoc, &plusmn;2 s of true onset. Rules drop 12 to 10. A constant onset guess drops 28 to 14.</div>
+      <div class="label">Onset caveat</div>
+      <div class="value">1 guess <small>fits all 28 windows</small></div>
+      <div class="detail">Faults start 42.7 to 52.8 s after arming, so a hit shows the class, not a located onset.</div>
     </div>
   </section>
 
