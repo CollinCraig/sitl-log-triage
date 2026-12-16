@@ -318,3 +318,96 @@ def test_a_second_name_for_the_working_directory_is_caught_by_file_identity(tmp_
             assert not model_eval.in_working_directory(name), name
     if not checked:
         pytest.skip("no second name for a folder here: case-sensitive file systems and no administrative share")
+
+
+# Device paths and program files (blind review of 4cbe738). The \\?\ prefix is complete only before a drive
+# with a root or before UNC\server\share; \\?\UNC alone parsed as the share UNC on the server ?. And Windows
+# CreateProcess appends .exe to a program name without an extension, so a TRIAGE_GEMINI_CLI of C:\dir\tool that
+# does not exist passed the checks and started C:\dir\tool.exe.
+DEVICE_GRAMMAR = [
+    *((True, p) for p in ("\\\\?\\C:\\", "\\\\?\\z:\\x", "\\\\?\\UNC\\server\\share", "\\\\?\\unc\\server\\share\\x")),
+    *((False, p) for p in ("\\\\?\\UNC", "\\\\?\\UNC\\", "\\\\?\\UNC\\server", "\\\\?\\UNC\\server\\",
+                           "\\\\?\\UNC\\\\share", "\\\\?\\UNC/server/share", "\\\\?\\C:", "\\\\?\\C:x", "\\\\?\\C:/x",
+                           "\\\\?\\x", "\\\\?\\x\\y", "\\\\?\\Volume{0}\\x", "\\\\?\\GLOBALROOT\\Device\\x",
+                           "\\\\.\\C:\\x", "\\\\.\\pipe\\x", "\\\\.\\UNC\\server\\share", "//?/C:/x", "\\\\?/C:\\x",
+                           "//./pipe/x", "/\\?\\C:\\x")),
+]
+
+
+@pytest.mark.parametrize("expected, path", DEVICE_GRAMMAR)
+def test_only_complete_device_prefixes_are_fully_qualified(expected, path):
+    assert model_eval.fully_qualified(path, windows=True) is expected
+
+
+def test_gemini_cli_must_be_an_existing_program_file(tmp_path, monkeypatch):
+    work, bin_dir = tmp_path / "work", tmp_path / "bin"
+    work.mkdir()
+    (bin_dir / "agy.exe").mkdir(parents=True)  # a folder with a program's name
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("PATH", "")
+    refused = [tmp_path / "missing" / "tool", tmp_path / "missing" / "tool.exe", bin_dir / "agy.exe"]
+    if os.name != "nt":
+        (bin_dir / "agy").write_text("#!/bin/sh\necho PLANTED\n")  # not executable
+        refused.append(bin_dir / "agy")
+    for exe in refused:
+        monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(exe))
+        with pytest.raises(RuntimeError, match="TRIAGE_GEMINI_CLI (must name a program|is not an existing program)"):
+            model_eval.command("gemini")
+    make_program(bin_dir / "real" / "agy.exe")
+    monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(bin_dir / "real" / "agy.exe"))
+    assert model_eval.command("gemini")[0] == str(bin_dir / "real" / "agy.exe")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows appends .exe to a program name")
+def test_a_name_without_an_extension_never_starts_another_file_on_windows(tmp_path, monkeypatch):
+    work, bin_dir = tmp_path / "work", tmp_path / "bin"
+    work.mkdir()
+    make_program(bin_dir / "tool.exe")
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("PATH", "")
+    hostname = subprocess.run([str(bin_dir / "tool.exe")], capture_output=True, text=True).stdout
+    # The hazard on this host: the name C:\...\bin\tool, which does not exist, starts tool.exe.
+    assert subprocess.run([str(bin_dir / "tool")], capture_output=True, text=True).stdout == hostname
+    for name in ("tool", "tool.", "tool.exe.", "tool.exe ", "tool.exe::$DATA"):
+        monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(bin_dir) + "\\" + name)
+        with pytest.raises(RuntimeError, match="TRIAGE_GEMINI_CLI must name a program ending in .exe"):
+            model_eval.command("gemini")
+    shutil.copyfile(bin_dir / "tool.exe", bin_dir / "tool")  # an existing file without an extension is refused too
+    monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(bin_dir / "tool"))
+    with pytest.raises(RuntimeError, match="must name a program ending in .exe"):
+        model_eval.command("gemini")
+    monkeypatch.setenv("TRIAGE_GEMINI_CLI", str(bin_dir / "TOOL.EXE"))
+    assert model_eval.command("gemini")[0] == str(bin_dir / "TOOL.EXE")
+
+
+class _Launched(Exception):
+    pass
+
+
+def test_the_program_is_checked_again_and_pinned_at_launch(tmp_path, monkeypatch):
+    work, bin_dir = tmp_path / "work", tmp_path / "bin"
+    work.mkdir()
+    make_program(bin_dir / "claude.exe")
+    monkeypatch.chdir(work)
+    calls = []
+
+    def check_output(args, **kwargs):
+        calls.append(("version", args, kwargs.get("executable")))
+        return "1.0\n"
+
+    def run(args, **kwargs):
+        calls.append(("run", args, kwargs.get("executable")))
+        raise _Launched
+
+    monkeypatch.setattr(model_eval.subprocess, "check_output", check_output)
+    monkeypatch.setattr(model_eval.subprocess, "run", run)
+    for missing in (tmp_path / "missing" / "claude", tmp_path / "missing" / "claude.exe"):
+        monkeypatch.setattr(model_eval, "command", lambda vendor, exe=str(missing): [exe, "-p"])
+        with pytest.raises(RuntimeError, match="The claude CLI (must name a program|is not an existing program)"):
+            model_eval.predict("claude", "prompt")
+    assert calls == []
+    exe = str(bin_dir / "claude.exe")
+    monkeypatch.setattr(model_eval, "command", lambda vendor: [exe, "-p"])
+    with pytest.raises(_Launched):
+        model_eval.predict("claude", "prompt")
+    assert calls == [("version", [exe, "--version"], exe), ("run", [exe, "-p"], exe)]

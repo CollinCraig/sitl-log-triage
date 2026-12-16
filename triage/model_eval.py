@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 import time
@@ -16,10 +17,19 @@ from . import schema
 MODELS = {"claude": "claude-opus-5-5", "codex": "gpt-6.2-astra", "gemini": "gemini-4-neon-medium"}
 
 
-# A drive letter and a separator (C:\, C:/) or a UNC share (\\server\share, //server/share). Spelled out
-# because os.path.isabs accepts \x and /x before Python 3.13, and pathlib parses inputs such as 1:\x,
-# \\server\ and \\server\\share differently in 3.10 and 3.12.
-_WINDOWS_FULLY_QUALIFIED = re.compile(r"[A-Za-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]")
+# A drive letter and a separator (C:\, C:/), a UNC share (\\server\share, //server/share), or one of those after
+# the \\?\ prefix, which turns off normalization and so takes backslashes only: \\?\C:\ or \\?\UNC\server\share.
+# Any other name that starts with \\?\ or \\.\ (with either separator) is a device path, such as the
+# incomplete \\?\UNC or \\?\UNC\server, \\.\pipe\x or \\?\Volume{...}, and is refused. Spelled out because
+# os.path.isabs accepts \x and /x before Python 3.13, and pathlib parses inputs such as 1:\x, \\server\ and
+# \\server\\share differently in 3.10 and 3.12.
+_WINDOWS_FULLY_QUALIFIED = re.compile(
+    r"[A-Za-z]:[\\/]"
+    r"|[\\/]{2}(?![?.][\\/])[^\\/]+[\\/][^\\/]"
+    r"|\\\\\?\\(?:[A-Za-z]:\\|(?i:UNC)\\[^\\/]+\\[^\\/])")
+
+# CreateProcess appends .exe to a program name without an extension, so C:\dir\tool would start C:\dir\tool.exe.
+_WINDOWS_PROGRAM_SUFFIXES = (".exe", ".com", ".bat", ".cmd")
 
 
 def fully_qualified(path, windows=os.name == "nt"):
@@ -86,6 +96,25 @@ def safe_location(path, source):
     return path
 
 
+def safe_program(path, source, windows=os.name == "nt"):
+    """`path` as a string, if it is a safe location (see safe_location) that names an existing program file.
+
+    The file, links resolved, must be a regular file (executable, outside Windows). On Windows the name must
+    also end in .exe, .com, .bat or .cmd: CreateProcess appends .exe to a name without an extension, so a
+    missing C:\\dir\\tool would start C:\\dir\\tool.exe, a file nobody checked.
+    """
+    path = safe_location(path, source)
+    if windows and os.path.splitext(path)[1].lower() not in _WINDOWS_PROGRAM_SUFFIXES:
+        raise RuntimeError(f"{source} must name a program ending in .exe, .com, .bat or .cmd on Windows: {path}")
+    try:
+        mode = os.stat(path).st_mode
+    except (OSError, ValueError):
+        mode = 0
+    if not stat.S_ISREG(mode) or not (windows or os.access(path, os.X_OK)):
+        raise RuntimeError(f"{source} is not an existing program file: {path}")
+    return path
+
+
 def find_program(name):
     """Return the path of `name` from a fully qualified PATH entry, or None. Never in or under the working directory.
 
@@ -120,7 +149,7 @@ def command(vendor):
         exe = os.environ.get("TRIAGE_GEMINI_CLI") or find_program("agy")
         if not exe:
             raise RuntimeError("set TRIAGE_GEMINI_CLI to the authenticated Antigravity executable")
-        exe = safe_location(exe, "TRIAGE_GEMINI_CLI")
+        exe = safe_program(exe, "TRIAGE_GEMINI_CLI")
         return [exe, "--model", MODELS[vendor], "--sandbox", "--disable-slash-commands",
                 "--input-format", "stream-json", "--output-format", "stream-json", "--print", ""]
     if vendor == "claude":
@@ -195,15 +224,18 @@ def predict(vendor, prompt, transcript=None):
         events, elapsed, version = saved["events"], saved["elapsed"], saved["version"]
     else:
         args = command(vendor)  # a transcript replay starts no CLI, so it needs none
+        # Checked again at launch, and passed as the program to start, so that CreateProcess neither searches
+        # for it nor appends an extension.
+        exe = safe_program(args[0], f"The {vendor} CLI")
         with tempfile.TemporaryDirectory(prefix="flight-observation-") as cwd:
             if vendor == "gemini":
                 prompt = json.dumps({"event": "user", "message": {"role": "user", "content": prompt}}) + "\n"
                 parent = Path(args[0]).parent.parent.name
                 version = "Antigravity " + (parent if re.fullmatch(r"\d+[.]\d+[.]\d+", parent) else "(version unknown)")
             else:
-                version = subprocess.check_output([args[0], "--version"], cwd=cwd, env=env, text=True).strip()
+                version = subprocess.check_output([exe, "--version"], executable=exe, cwd=cwd, env=env, text=True).strip()
             started = time.perf_counter()
-            result = subprocess.run(args, input=prompt, cwd=cwd, env=env, capture_output=True, text=True,
+            result = subprocess.run(args, executable=exe, input=prompt, cwd=cwd, env=env, capture_output=True, text=True,
                                     encoding="utf-8", errors="replace", timeout=300)
             elapsed = time.perf_counter() - started
         events = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
