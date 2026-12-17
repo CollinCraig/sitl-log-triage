@@ -14,9 +14,9 @@ Everything needed to check the published scores is in Git: the exact model
 inputs, labels, predictions and a hash list of the scoring code. The blinded
 binaries are a release asset.
 
-**Scope.** ArduPilot Copter 4.7.2 SITL only, one mission family, at most one
-temporary fault per flight. Nothing here measures real aircraft. Each model
-had one pass, so the numbers say nothing about run-to-run spread.
+Logs come from ArduPilot Copter 4.7.2 SITL: one mission family, at most one
+temporary fault per flight. Each model had one pass, so the scores carry no
+run-to-run spread.
 
 ## What release 2 found
 
@@ -52,7 +52,7 @@ Scores for every system: [docs/RESULTS.md](docs/RESULTS.md). Per-class
 scores and every miss and false report, flight by flight:
 [results/v2-scorecard.md](results/v2-scorecard.md).
 
-## Read this before quoting the numbers
+## Reading the numbers
 
 - **A hit shows the right class, not a located onset.** Every holdout fault
   starts 42.7 to 52.8 s after arming, and a hit counts from 2 s before onset

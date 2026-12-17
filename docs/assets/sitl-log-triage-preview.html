@@ -1,25 +1,20 @@
 <!DOCTYPE html>
 <!--
-  Source for docs/assets/sitl-log-triage-preview.png. Same visual family as
-  sitl-mcp-guard/docs/assets/sitl-mcp-guard-preview.html and
-  mavguard-rs/docs/assets/mavguard-preview.html.
+  Source for docs/assets/sitl-log-triage-preview.png. Same card family as
+  arduino-hil-bench/docs/assets/arduino-hil-bench-preview.png.
 
-  Every number comes from the repo:
-    - 1 of 12 barometer answers a hit, 0.035 to 0.065 m/s drift,
-      63 of 74 vibration false reports, 16 of 28 direct-channel ceiling:
-      results/v2-scorecard.md (per-class table and setpoint table)
-    - 28 of 28 link-counter detections in v2.0.0: docs/REFERENCE.md (Blinding fix in v2.0.1)
-    - 42.7 to 52.8 s onsets, one constant guess inside all 28 windows:
-      python3 -m triage.onset_diagnostic
-    - score tables are in docs/RESULTS.md, not on this graphic
-    - 25 protocol files: results/v2-protocol.sha256
-    - ArduPilot fb773567, Copter 4.7.2, flown 2026-12-04: results/v2-scorecard.md
+  Every claim comes from the repo:
+    - blinding and model view: README.md, docs/RESULTS.md
+    - release 2 findings: README.md "What release 2 found", results/v2-scorecard.md
+    - hit window and onset spread: README.md "Reading the numbers"
 
-  Render at 1400x720, 2x scale:
+  Render at 1280x620, 1.5x scale, from the repository root:
 
-    chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 \
-      --window-size=1400,720 --screenshot=docs/assets/sitl-log-triage-preview.png \
+    chrome --headless=new --hide-scrollbars --force-device-scale-factor=1.5 \
+      --window-size=1280,620 --screenshot=docs/assets/sitl-log-triage-preview.png \
       docs/assets/sitl-log-triage-preview.html
+
+  Then re-save the PNG with Pillow so it holds only IHDR, IDAT and IEND.
 -->
 <html lang="en">
 <head>
@@ -27,174 +22,93 @@
 <title>sitl-log-triage preview</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1400px; height: 720px; overflow: hidden; }
+  html, body { width: 1280px; height: 620px; overflow: hidden; }
   body {
-    background: #0b0b0b;
-    color: #e8e8e8;
+    background: #0b0d11; color: #e6edf3;
     font-family: "Segoe UI", "Inter", system-ui, sans-serif;
     padding: 34px 36px 0;
   }
   .mono { font-family: "Cascadia Mono", "Consolas", monospace; }
-  .muted { color: #a3a3a3; }
-  .dim { color: #7a7a7a; }
-
-  header { display: flex; justify-content: space-between; align-items: flex-start; }
-  h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.3px; }
-  .sub { margin-top: 6px; font-size: 16px; color: #b5b5b5; }
-  .cmd { margin-top: 8px; font-size: 13.5px; color: #8fb8ff; }
-
-  .verdict {
-    display: flex; align-items: center; gap: 16px;
-    background: #161616; border: 1px solid #2e2e2e; border-radius: 12px;
-    padding: 12px 22px 12px 18px;
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.05; }
+  .sub { margin-top: 10px; font-size: 16px; color: #c5cedb; white-space: nowrap; }
+  .cmd { margin-top: 9px; font-size: 13.5px; color: #79a7ff; white-space: nowrap; }
+  .stack {
+    background: #13161c; border: 1px solid #262b33; border-radius: 12px;
+    padding: 14px 20px 12px; text-align: right; flex: none;
   }
-  .verdict .tick { color: #22c55e; font-size: 34px; font-weight: 700; line-height: 1; }
-  .label { font-size: 11.5px; letter-spacing: 1.4px; text-transform: uppercase; color: #a3a3a3; }
-  .verdict .big { font-size: 28px; font-weight: 700; line-height: 1.1; }
-  .verdict .note { font-size: 12.5px; color: #a3a3a3; white-space: nowrap; }
-
-  hr { border: 0; border-top: 1px solid #262626; margin: 22px 0 22px; }
+  .stack .label { color: #3b82f6; }
+  .stack .big { font-size: 19px; font-weight: 800; margin-top: 3px; white-space: nowrap; }
+  .stack .note { font-size: 12px; color: #9aa4b2; margin-top: 3px; white-space: nowrap; }
+  .label { font-size: 10.5px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: #9aa4b2; }
 
   .card {
-    background: #171717; border: 1px solid #2c2c2c; border-radius: 12px;
+    background: #12151b; border: 1px solid #262b33; border-radius: 12px;
     position: relative; overflow: hidden;
   }
-  .card::before {
-    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
-    background: var(--accent, #3a3a3a);
+  .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
+  .blue { --accent: #3b82f6; } .teal { --accent: #14b8a6; } .green { --accent: #22c55e; }
+
+  .flow {
+    display: grid; grid-template-columns: 279px 27px 1fr 27px 279px;
+    margin-top: 28px; height: 292px;
   }
-  .red { --accent: #ef4444; }
-  .green { --accent: #22c55e; }
-  .blue { --accent: #3b82f6; }
-  .amber { --accent: #f59e0b; }
+  .flow .card { padding: 22px 19px 16px; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: #6e7681; font-size: 15px; }
+  .title { font-size: 20px; font-weight: 700; margin: 9px 0 12px; white-space: nowrap; }
+  .list { font-size: 13.5px; color: #c5cedb; line-height: 1.75; }
+  .list .mono { font-size: 12.5px; color: #c5cedb; }
+  .list b { color: #e6edf3; font-weight: 600; }
+  .list .dim { color: #8b949e; }
 
-  .flow { display: grid; grid-template-columns: 250px 40px 1fr 40px 250px; align-items: stretch; }
-  .flow .card { padding: 18px 18px 16px; }
-  .arrow { display: flex; align-items: center; justify-content: center; color: #6b6b6b; font-size: 22px; }
-  .node-title { font-size: 21px; font-weight: 700; margin: 6px 0 8px; }
-  .node-list { font-size: 13.5px; color: #b5b5b5; line-height: 1.6; }
-  .node-list .mono { font-size: 12.5px; }
-
-  .guard-head { display: flex; justify-content: space-between; align-items: baseline; }
-  .stages { font-size: 12.5px; color: #9a9a9a; }
-  .stages .mono { font-size: 12px; color: #b5b5b5; }
-  .rows { margin-top: 4px; }
+  .gate-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .meta { font-size: 11.5px; color: #9aa4b2; white-space: nowrap; }
+  .rows { margin-top: -2px; }
   .row {
-    display: grid; grid-template-columns: 1fr 84px 84px 104px 112px; align-items: center;
-    padding: 7px 0; border-top: 1px solid #262626; font-size: 13.5px;
+    display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center;
+    min-height: 38px; padding: 5px 0; border-top: 1px solid #222731; font-size: 13.5px; color: #dbe2ea;
   }
-  .row > span:not(:first-child) { justify-self: end; font-variant-numeric: tabular-nums; }
-  .row.head { border-top: 0; padding: 2px 0 5px; }
-  .row.find { grid-template-columns: 1fr 130px 150px; padding: 8px 0; }
-  .row.find:first-child { border-top: 0; }
-  .row.find .tag { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12.5px; color: #a3a3a3; }
-  .row.head span { font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase; color: #8a8a8a; }
-  .row .num { font-weight: 600; }
+  .row:first-child { border-top: 0; }
+  .row .rule { font-size: 12px; color: #9aa4b2; text-align: right; }
+  .row .mono { font-size: 12.5px; }
+  .row .dim { color: #8b949e; }
+  .row .second { display: block; font-size: 11.5px; color: #8b949e; margin-top: 1px; }
   .pill {
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px;
-    border-radius: 999px; padding: 2px 9px; border: 1px solid; white-space: nowrap;
+    justify-self: end; font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+    border-radius: 999px; padding: 3px 10px; border: 1px solid; white-space: nowrap;
   }
-  .p-red { color: #f87171; border-color: #7f1d1d; background: #1f1111; }
-  .p-amber { color: #fbbf24; border-color: #78350f; background: #1f1709; }
-  .p-green { color: #4ade80; border-color: #14532d; background: #0f1d13; }
+  .p-red { color: #f87171; border-color: #6b2228; background: #2a1a1f; }
+  .p-amber { color: #fbbf24; border-color: #6b4a12; background: #261f10; }
+  .p-blue { color: #60a5fa; border-color: #1e3f73; background: #111c2e; }
+  .p-green { color: #4ade80; border-color: #1c5a33; background: #10231a; }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
-  .stats .card { padding: 16px 18px 14px; }
-  .value { font-size: 30px; font-weight: 700; margin: 6px 0 4px; letter-spacing: -0.3px; }
-  .value small { font-size: 15px; font-weight: 600; color: #b5b5b5; letter-spacing: 0; }
-  .detail { font-size: 13px; color: #a3a3a3; line-height: 1.45; }
-  .detail b { color: #e8e8e8; font-weight: 600; }
-  .detail .mono { font-size: 12px; color: #d4d4d4; }
-
-  footer {
-    margin-top: 20px; font-size: 12px; line-height: 1.5; color: #8a8a8a;
-  }
-  footer .mono { font-size: 11.5px; color: #a3a3a3; }
+  .dense .title { margin: 7px 0 6px; }
+  .dense .row { min-height: 31px; padding: 2px 0; }
+  .bottom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; }
+  .bottom .card { padding: 22px 19px 16px; height: 117px; }
+  .bottom .head { font-size: 16.5px; font-weight: 700; margin: 8px 0 7px; white-space: nowrap; }
+  .bottom .desc { font-size: 13px; color: #b9c2cf; line-height: 1.45; }
+  .bottom .desc b { color: #e6edf3; font-weight: 600; }
+  .bottom .desc .mono { font-size: 12px; }
 </style>
 </head>
 <body>
   <header>
     <div>
       <h1>sitl-log-triage</h1>
-      <div class="sub">Fault diagnosis benchmark for ArduPilot Copter SITL logs: name the fault and when it started, from a blinded log.</div>
+      <div class="sub">Fault diagnosis benchmark for ArduPilot Copter SITL logs: name the fault and when it started.</div>
       <div class="cmd mono">$ python3 -m triage.scorecard | diff - results/v2-scorecard.md</div>
     </div>
-    <div class="verdict">
-      <div class="tick">&#10003;</div>
-      <div>
-        <div class="label">Release 2 holdout</div>
-        <div class="big">40 logs</div>
-        <div class="note">28 unseen fault settings, 12 clean, v2.0.1</div>
-      </div>
-    </div>
+    <div class="stack"><div class="label">Benchmark stack</div><div class="big">Python &middot; DataFlash</div><div class="note">Copter 4.7.2 SITL &middot; seven fault classes</div></div>
   </header>
-
-  <hr>
-
   <section class="flow">
-    <div class="card red">
-      <div class="label">Blinded input</div>
-      <div class="node-title">DataFlash log</div>
-      <div class="node-list">
-        Simulator truth removed<br>
-        <span class="mono">SIM_</span> params removed<br>
-        <span class="mono">MAV</span>, <span class="mono">UART</span> removed in v2.0.1<br>
-        Opaque 12-hex flight IDs<br>
-        <span class="dim">models see 31 columns, 1 s bins</span>
-      </div>
-    </div>
-    <div class="arrow">&#10140;</div>
-    <div class="card blue">
-      <div class="guard-head">
-        <div>
-          <div class="label">Scored on class and onset</div>
-          <div class="node-title">What the holdout showed</div>
-        </div>
-        <div class="stages">one pass each &middot; scores in <span class="mono">docs/RESULTS.md</span></div>
-      </div>
-      <div class="rows">
-        <div class="row find"><span>v2.0.0 link counters revealed every injection</span><span class="tag">MAV, UART</span><span class="pill p-amber">FIXED v2.0.1</span></div>
-        <div class="row find"><span>Weak second-barometer drifts <span class="dim">(0.035 to 0.065 m/s)</span></span><span class="tag">barometer</span><span class="pill p-red">MOSTLY MISSED</span></div>
-        <div class="row find"><span>Rules joined IMU 0 spikes up to 5 s apart</span><span class="tag">vibration</span><span class="pill p-red">FALSE REPORTS</span></div>
-        <div class="row find"><span>12 injections on channels the rules never read</span><span class="tag">rules</span><span class="pill p-amber">COVERAGE GAP</span></div>
-        <div class="row find"><span>Every non-barometer fault found, no false reports</span><span class="tag">models</span><span class="pill p-green">NOT RANKED</span></div>
-      </div>
-    </div>
-    <div class="arrow">&#10140;</div>
-    <div class="card green">
-      <div class="label">Checkable from a clone</div>
-      <div class="node-title">Scorer</div>
-      <div class="node-list">Hit: right class, onset from<br>2 s before start to 5 s after end<br>Macro F1 over 7 classes<br><span class="mono">25</span> protocol files SHA-256 pinned<br><span class="dim">simulator only, not real aircraft</span></div>
-    </div>
+    <div class="card blue"><div class="label">Blinded input</div><div class="title">DataFlash log</div><div class="list">simulator truth removed<br><span class="mono">SIM_</span> params removed<br><span class="mono">MAV</span>, <span class="mono">UART</span> removed in v2.0.1<br>opaque 12-hex flight IDs<br><span class="dim">models see 31 columns, 1 s bins</span></div></div>
+    <div class="arrow mono">-&gt;</div>
+    <div class="card teal"><div class="gate-head"><div class="label">Scored on class and onset</div><div class="meta">one pass each &middot; scores in <span class="mono">docs/RESULTS.md</span></div></div><div class="title">What the holdout showed</div><div class="rows"><div class="row"><span>v2.0.0 link counters revealed every injection</span><span class="rule mono">MAV, UART</span><span class="pill p-blue">FIXED v2.0.1</span></div><div class="row"><span>Weak second-barometer drifts <span class="dim">(0.035 to 0.065 m/s)</span></span><span class="rule mono">barometer</span><span class="pill p-red">MOSTLY MISSED</span></div><div class="row"><span>Rules joined IMU 0 spikes up to 5 s apart</span><span class="rule mono">vibration</span><span class="pill p-red">FALSE REPORTS</span></div><div class="row"><span>Injections on channels the rules never read</span><span class="rule mono">rules</span><span class="pill p-amber">COVERAGE GAP</span></div><div class="row"><span>Every non-barometer fault found, no false reports</span><span class="rule mono">models</span><span class="pill p-green">NOT RANKED</span></div></div></div>
+    <div class="arrow mono">-&gt;</div>
+    <div class="card green"><div class="label">Checkable from a clone</div><div class="title">Scorer</div><div class="list">hit: right class, onset from<br>2 s before start to 5 s after end<br>macro F1 over seven classes<br>protocol files SHA-256 pinned<br><span class="dim">blinded binaries as a release asset</span></div></div>
   </section>
-
-  <section class="stats">
-    <div class="card amber">
-      <div class="label">Leak in the first binaries</div>
-      <div class="value">28 of 28 <small>from counters alone</small></div>
-      <div class="detail"><b>No scored system read them.</b> v2.0.1 strips <span class="mono">MAV</span> and <span class="mono">UART</span>; scores unchanged.</div>
-    </div>
-    <div class="card red">
-      <div class="label">Weak barometer drifts</div>
-      <div class="value">1 of 12 <small>answers hit</small></div>
-      <div class="detail">Second barometer, 0.035 to 0.065 m/s. Only the strongest drift was caught.</div>
-    </div>
-    <div class="card red">
-      <div class="label">Rule false reports</div>
-      <div class="value">63 of 74 <small>vibration</small></div>
-      <div class="detail">IMU 0 spikes joined up to 5 s apart. The rules could reach 16 of 28 directly.</div>
-    </div>
-    <div class="card blue">
-      <div class="label">Onset caveat</div>
-      <div class="value">1 guess <small>fits all 28 windows</small></div>
-      <div class="detail">Faults start 42.7 to 52.8 s after arming, so a hit shows the class, not a located onset.</div>
-    </div>
-  </section>
-
-  <footer>
-    40 logs flown 2026-12-04 on ArduPilot Copter 4.7.2 (<span class="mono">fb773567</span>) SITL. One pass per model, one simulator build, one mission family; the one-event gap between models is too small to rank them.
-    Under the published window a hit shows the right class, not a located onset: one constant guess lands inside all 28 windows. v2.0.1 strips link counters no scored system read; scores are unchanged.
-    Sources: <span class="mono">results/v2-scorecard.md</span>, <span class="mono">python3 -m triage.onset_diagnostic</span>, <span class="mono">published/v4/holdout</span>
-  </footer>
+  <section class="bottom"><div class="card blue"><div class="label">Leak in the first binaries</div><div class="head">Link counters gave timing away</div><div class="desc">No scored system read them. v2.0.1 strips <span class="mono">MAV</span> and <span class="mono">UART</span>; scores unchanged.</div></div><div class="card teal"><div class="label">Hardest class</div><div class="head">Weak barometer drifts</div><div class="desc">Across three models and four second-barometer drifts, one answer hit, on the <b>strongest</b> drift.</div></div><div class="card green"><div class="label">Onset window</div><div class="head">Hits show the class</div><div class="desc">Faults start 42.7 to 52.8 s after arming, so a hit shows the <b>right class</b>, not a located onset.</div></div></section>
 </body>
 </html>
