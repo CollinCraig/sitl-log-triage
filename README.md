@@ -1,4 +1,4 @@
-# sitl-log-triage
+# Flight Log Fault Benchmark (sitl-log-triage)
 
 [![CI](https://github.com/CollinCraig/sitl-log-triage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CollinCraig/sitl-log-triage/actions/workflows/ci.yml)
 
