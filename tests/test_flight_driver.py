@@ -68,5 +68,5 @@ def test_the_arm_time_does_not_depend_on_the_fault(monkeypatch, tmp_path):
 
 def test_a_setup_that_outlasts_the_fixed_arming_time_is_refused(monkeypatch, tmp_path):
     monkeypatch.setattr(sitl, "ARM_FROM_S", 3.5)
-    with pytest.raises(sitl.RunError, match="fixed first arming attempt"):
+    with pytest.raises(sitl.RunError, match="fixed start of arming"):
         first_arming_attempt(monkeypatch, tmp_path, holdout.build()["splits"]["holdout"][0])

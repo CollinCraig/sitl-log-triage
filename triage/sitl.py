@@ -229,8 +229,8 @@ class Vehicle:
             north, east, -alt, 0, 0, 0, 0, 0, 0, 0, 0)
 
 
-# Boot time of the first arming attempt, the same in every flight. Setup takes a different time in clean and faulted
-# flights (only a faulted flight reads restore values), and an arming attempt starts the log and fixes the arm time.
+# Boot time at which every flight starts the arming loop: it asks for GUIDED first and sends the first arm command at
+# least 1 s later. An arming attempt starts the log and fixes the arm time, so it must not depend on the fault.
 ARM_FROM_S = 15.0
 RAMP_STEP_S = 0.2  # one parameter change for each GPS fix (5 Hz)
 
@@ -272,10 +272,12 @@ def fly(run, workdir, provenance, speedup=1, log=print):
         v.set_param("LAND_SPD_MS", 1.0)
         if speedup != 1:
             v.set_param("SIM_SPEEDUP", speedup)
+        # Only a faulted flight has values to restore, so its setup takes longer. The fixed wait below hides that: these
+        # reads end before ARM_FROM_S, or the run is refused.
         restore = {name: v.get_param(name) for name in (fault["params"] if fault else {})}
         record["restore"] = restore
         if v.boot_s >= ARM_FROM_S:
-            raise RunError(f"setup ended at {v.boot_s:.1f} s, after the fixed first arming attempt at {ARM_FROM_S:g} s")
+            raise RunError(f"setup ended at {v.boot_s:.1f} s, after the fixed start of arming at {ARM_FROM_S:g} s")
         v.wait_until(ARM_FROM_S)
 
         # Arm in GUIDED as soon as the pre-arm checks (EKF, GPS) allow it.
