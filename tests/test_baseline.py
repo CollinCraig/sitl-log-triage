@@ -212,6 +212,35 @@ def test_one_damaged_byte_does_not_hide_the_rest_of_the_flight(tmp_path):
     assert verdict(tmp_path, bytes(data)) == expected
 
 
+@pytest.mark.parametrize("kind", ["GPS", "BARO"])
+@pytest.mark.parametrize("bit", [22, 24, 40])  # 4 s, 17 s and 13 days
+def test_one_damaged_time_is_not_a_fault_and_hides_none(tmp_path, kind, bit):
+    for alter in (None, vibrate):
+        data = bytearray(synth.flight(alter=alter))
+        expected = verdict(tmp_path, bytes(data))
+        at = next(pos for pos, _k, _l, name in dflog.records(bytes(data))
+                  if name == kind and struct.unpack_from("<Q", data, pos + 3)[0] >= 46e6)
+        data[at + 3 + bit // 8] ^= 1 << bit % 8
+        assert verdict(tmp_path, bytes(data)) == expected
+
+
+def test_no_time_of_a_log_in_time_order_is_marked_as_damaged():
+    import numpy as np
+    assert not logread.stray(np.array([0.0, 0.0, 1.0, 9.0, 9.1, 500.0, 500.0, 501.0, 9000.0])).any()
+    assert logread.stray(np.array([1.0, 1.1, 900.0, 1.2, 0.0, 1.3])).tolist() == [False, False, True, False, True, False]
+    assert not logread.stray(np.array([])).any() and not logread.stray(np.array([5.0])).any()
+
+
+def test_a_log_that_pymavlink_refuses_gives_its_own_error(tmp_path):
+    data = bytearray(synth.flight())
+    at = next(pos for pos, kind, _l, _n in dflog.records(bytes(data))
+              if kind == dflog.FMT_TYPE and data[pos + 5:pos + 9] == b"RCIN")
+    data[at + 9] = ord("?")
+    data += b"\0"  # damaged, so the reader gets a temporary copy, which Windows cannot delete while it is open
+    with pytest.raises(Exception, match="Unsupported format char"):
+        verdict(tmp_path, bytes(data))
+
+
 @pytest.mark.parametrize("data", [b"", b"\0" * 4096, synth.Writer().bytes()])
 def test_a_log_without_sensor_records_is_refused(tmp_path, data):
     with pytest.raises(ValueError, match="no sensor record"):

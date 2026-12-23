@@ -2,6 +2,7 @@
 
 Times are seconds since autopilot boot (TimeUS / 1e6).
 """
+import struct
 import tempfile
 from pathlib import Path
 
@@ -29,6 +30,7 @@ FIELDS = {
     "ARM": ["ArmState"],
 }
 HEADER_ONLY = bytes([dflog.HEAD1, dflog.HEAD2, 0])  # stands in for a file without one good record: no data, no error
+STRAY_S = 1.0  # see stray()
 MODES = {0: "STABILIZE", 2: "ALT_HOLD", 3: "AUTO", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND", 17: "BRAKE",
          21: "SMART_RTL"}
 
@@ -91,14 +93,30 @@ class Log:
         return spans or [self.span()]
 
 
+def stray(times):
+    """Mark each time more than STRAY_S from both its neighbours while those agree with each other: a damaged clock
+    value. In a log written in time order no time is marked, however long its gaps are."""
+    marked = np.zeros(len(times), dtype=bool)
+    before, this, after = times[:-2], times[1:-1], times[2:]
+    marked[1:-1] = ((np.abs(after - before) <= STRAY_S) & (np.abs(this - before) > STRAY_S)
+                    & (np.abs(this - after) > STRAY_S))
+    return marked
+
+
 def load(path):
     """Read one log. pymavlink stops at the first record of an undeclared type and reports no error, so one damaged
-    byte would hide the rest of the flight. dflog.records skips such bytes: read a damaged log from its good records."""
+    byte would hide the rest of the flight. dflog.records skips such bytes: read a damaged log from its good records.
+    A record with a damaged time is not a good one: it would look like a gap or a jump in its signal."""
     data = Path(path).read_bytes()
-    good = b"".join(data[pos:pos + length] for pos, _kind, length, _name in dflog.records(data))
+    records = [(pos, pos + length, name) for pos, _kind, length, name in dflog.records(data)]
+    timed = [i for i, (pos, end, name) in enumerate(records) if name in FIELDS and end - pos >= 11]
+    times = np.array([struct.unpack_from("<Q", data, records[i][0] + 3)[0] / 1e6 for i in timed])
+    bad = {timed[i] for i in np.nonzero(stray(times))[0]}
+    good = b"".join(data[pos:end] for i, (pos, end, _name) in enumerate(records) if i not in bad)
     if good and good == data:
         return read(path)
-    with tempfile.TemporaryDirectory() as folder:
+    # When pymavlink refuses the file it leaves it open, and Windows then cannot delete it. Report the first error.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         copy = Path(folder) / "good.BIN"
         copy.write_bytes(good or HEADER_ONLY)
         return read(copy)
