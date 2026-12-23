@@ -70,9 +70,10 @@ def test_check_refuses_a_planted_truth_file(split, tmp_path, plant):
 
 
 def test_check_refuses_a_raw_log_under_a_blinded_name(split, tmp_path):
+    # Raw bytes in the source directory, so the hash list matches and only the byte scan can refuse them.
+    (split / "blind" / f"{IDS[0]}.BIN").write_bytes(b"PARM SIM_GPS1_GLTCH_X")
     box = build(split, tmp_path)
-    (box / "logs" / f"{IDS[0]}.BIN").write_bytes(b"PARM SIM_GPS1_GLTCH_X")
-    with pytest.raises(sandbox.SandboxError):
+    with pytest.raises(sandbox.SandboxError, match="forbidden text"):
         sandbox.check(box)
 
 

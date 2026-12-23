@@ -39,8 +39,11 @@ jobs:
       # The list covers the scoring code, every triage module it imports and the manifests it reads.
       # Files changed since v2.0.0 are listed, with the reason, in published/v4/holdout/execution.json.
       - name: The protocol files match results/v2-protocol.sha256
-        run: sha256sum -c results/v2-protocol.sha256
+        run: sha256sum --strict -c results/v2-protocol.sha256
       - name: The release 2 scorecard regenerates byte for byte from the committed predictions
-        run: python -m triage.scorecard | diff - results/v2-scorecard.md
+        # The default shell has no pipefail, so without it only the exit code of diff would count.
+        run: |
+          set -o pipefail
+          python -m triage.scorecard | diff - results/v2-scorecard.md
       - name: Onset diagnostic (prints, changes no published score)
         run: python -m triage.onset_diagnostic
