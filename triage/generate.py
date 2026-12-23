@@ -64,7 +64,10 @@ def make_label(run, raw, record, provenance, log_id):
 
 
 def blind_checked(raw):
-    blinded, dropped = dflog.blind(raw)
+    try:
+        blinded, dropped = dflog.blind(raw)
+    except ValueError as error:
+        raise sitl.RunError(str(error)) from error
     if any(marker in blinded for marker in (b"SIM_", b"storage.bin", b"SIM Hit ground")):
         raise sitl.RunError("the blinded log still contains simulator metadata")
     leaked = sorted({name for _p, _k, _l, name in dflog.records(blinded) if dflog.is_truth_type(name)})

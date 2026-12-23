@@ -7,7 +7,7 @@ import pytest
 from pymavlink import DFReader
 
 from tests import synth
-from triage import dflog
+from triage import dflog, logread
 
 
 def types_in(path):
@@ -251,14 +251,54 @@ def test_blind_drops_a_truth_record_cut_off_at_the_end_of_the_log(kept):
     assert blinded == dflog.blind(raw)[0] and dropped["unparsed"] == 1
 
 
-def test_blind_drops_truth_records_whose_declaration_is_damaged():
-    raw = bytearray(synth.flight())
-    declaration = next(p for p, kind, _l, _n in dflog.records(bytes(raw))
-                       if kind == dflog.FMT_TYPE and raw[p + 3] == SIM_ID)
-    raw[declaration + 2] ^= 0x80  # one bit: SIM records are still there but no longer declared
-    truth = synth.HEAD + bytes([SIM_ID])
-    assert bytes(raw).count(truth) > 100
-    assert truth not in dflog.blind(bytes(raw))[0]
+EMBEDDED = 105.878947  # as microseconds this time holds the bytes A3 95 4F, the header of an EV record
+
+
+def test_a_cut_off_truth_record_is_not_searched_for_records():
+    writer = synth.Writer()
+    clean = dflog.blind(writer.bytes())[0]
+    writer.add("SIM", EMBEDDED, 1.0, 2.0, 3.0)
+    raw = writer.bytes()
+    assert synth.HEAD + bytes([synth.TYPES["EV"][0]]) in raw[-20:]
+    for cut in range(1, 23):
+        assert dflog.blind(raw[:-cut])[0] == clean
+        assert "EV" not in {name for *_, name in dflog.records(raw[:-cut])}
+
+
+def declaration_of(raw, kind):
+    return next(p for p, k, _l, _n in dflog.records(bytes(raw)) if k == dflog.FMT_TYPE and raw[p + 3] == kind)
+
+
+def test_blind_refuses_a_log_whose_truth_declaration_is_damaged():
+    writer = synth.Writer()
+    writer.add("SIM", EMBEDDED, 1.0, 2.0, 3.0)
+    raw = bytearray(writer.bytes())
+    raw[declaration_of(raw, SIM_ID) + 2] ^= 0x80  # one bit: the SIM record is still there but no longer declared
+    with pytest.raises(ValueError, match="damaged log"):
+        dflog.blind(bytes(raw))
+    assert "EV" in {name for *_, name in dflog.records(bytes(raw))}  # why: a tolerant walk finds a false record
+
+
+def test_blind_refuses_garbage_between_records_and_drops_it_after_the_last():
+    raw = synth.flight()
+    at = [pos for pos, *_ in dflog.records(raw)][500]
+    with pytest.raises(ValueError, match="damaged log"):
+        dflog.blind(raw[:at] + b"garbage" + raw[at:])
+    assert dflog.blind(raw + b"garbage")[0] == dflog.blind(raw)[0]
+
+
+@pytest.mark.parametrize("length", [0, 3, 81, 255])
+def test_a_damaged_declaration_of_fmt_does_not_change_the_framing(tmp_path, length):
+    raw = synth.flight()
+    damaged = bytearray(raw)
+    damaged[4] = length  # the first record declares FMT itself
+    damaged = bytes(damaged)
+    assert list(dflog.records(damaged, strict=True)) == list(dflog.records(raw))[1:]
+    assert dflog.blind(damaged)[0] == dflog.blind(raw)[0][89:]
+    (tmp_path / "raw.BIN").write_bytes(raw)
+    (tmp_path / "damaged.BIN").write_bytes(damaged)
+    before, after = logread.load(tmp_path / "raw.BIN"), logread.load(tmp_path / "damaged.BIN")
+    assert {kind: len(times) for kind, times in after.t.items()} == {kind: len(times) for kind, times in before.t.items()}
 
 
 def damage(data, rnd):
@@ -282,12 +322,22 @@ def damage(data, rnd):
     return bytes(data)
 
 
-def test_a_damaged_log_is_still_blinded_completely():
+def test_a_damaged_log_is_blinded_completely_or_refused():
     base = synth.flight(end_s=46.0, sim_parms=[(43.0, "SIM_RC_FAIL", 1.0), (45.0, "SIM_RC_FAIL", 0.0)])
-    for seed in range(150):
-        blinded, _dropped = dflog.blind(damage(base, random.Random(seed)))
-        left = list(dflog.records(blinded))
+    originals = {base[p:p + length] for p, _k, length, name in dflog.records(base) if not dflog.is_truth_type(name)}
+    refused = 0
+    for seed in range(300):
+        damaged = damage(base, random.Random(seed)) if seed % 3 else base[:-seed - 1]
+        try:
+            blinded, _dropped = dflog.blind(damaged)
+        except ValueError:
+            refused += 1
+            continue
+        left = list(dflog.records(blinded, strict=True))
         assert sum(length for _p, _k, length, _n in left) == len(blinded), seed  # whole declared records only
         assert not any(dflog.is_truth_type(name) or name in dflog.LINK_TYPES for *_, name in left), seed
         assert not any(name.startswith("SIM_") for *_, name, _v in dflog.parm_records(blinded)), seed
         assert dflog.blind(blinded)[0] == blinded, seed
+        if not seed % 3:  # only cut short, so every record that is left is one of the original records
+            assert {blinded[p:p + length] for p, _k, length, _n in left} <= originals, seed
+    assert 100 < refused < 200

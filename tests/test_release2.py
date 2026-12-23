@@ -90,3 +90,9 @@ def test_collect_requires_full_coverage_and_matching_input(tmp_path):
     p.unlink()
     with pytest.raises(ValueError, match="does not cover the full split"):
         collect_predictions.collect(split, runs, out)
+
+
+def test_a_raw_log_that_cannot_be_blinded_fails_its_run_only():
+    raw = synth.flight()
+    with pytest.raises(generate.sitl.RunError, match="damaged log"):
+        generate.blind_checked(raw[:5000] + b"garbage" + raw[5000:])

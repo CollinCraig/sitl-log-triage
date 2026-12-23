@@ -11,32 +11,40 @@ import struct
 HEAD1, HEAD2, FMT_TYPE, FMT_LEN = 0xA3, 0x95, 128, 89
 
 
-def records(data):
-    """Yield (offset, type, length, name) for every well-formed record. Skip bytes that do not parse."""
+def records(data, strict=False):
+    """Yield (offset, type, length, name) for every well-formed record. Skip bytes that do not parse.
+
+    A record cut off at the end of the log ends the walk: its payload is not searched for more records. After any
+    other bytes that do not parse, the next header can be a real one or two payload bytes that look like one. The
+    walk goes on from there, which suits reading a damaged log, but with strict=True it raises ValueError.
+
+    FMT itself is always 89 bytes. A record that declares anything else for type 128 is damaged and is skipped.
+    """
     lengths = {FMT_TYPE: FMT_LEN}
     names = {FMT_TYPE: "FMT"}
     pos, size = 0, len(data)
     while pos + 3 <= size:
-        if data[pos] != HEAD1 or data[pos + 1] != HEAD2:
-            nxt = data.find(bytes([HEAD1, HEAD2]), pos + 1)
-            if nxt < 0:
-                return
-            pos = nxt
-            continue
-        kind = data[pos + 2]
+        kind = data[pos + 2] if data[pos] == HEAD1 and data[pos + 1] == HEAD2 else None
         length = lengths.get(kind)
-        if length is None or pos + length > size:
-            # Unknown type or truncated tail: resynchronise on the next header.
-            nxt = data.find(bytes([HEAD1, HEAD2]), pos + 2)
+        if length is None:
+            nxt = data.find(bytes([HEAD1, HEAD2]), pos + (1 if kind is None else 2))
             if nxt < 0:
                 return
+            if strict:
+                raise ValueError(f"damaged log: cannot tell where the record after byte {pos} starts")
             pos = nxt
             continue
+        if pos + length > size:
+            return
         if kind == FMT_TYPE:
             new_type, new_len = data[pos + 3], data[pos + 4]
+            name = data[pos + 5:pos + 9].split(b"\0")[0].decode("ascii", "replace")
+            if new_type == FMT_TYPE and (new_len, name) != (FMT_LEN, "FMT"):
+                pos += length
+                continue
             if new_len >= 3:
                 lengths[new_type] = new_len
-                names[new_type] = data[pos + 5:pos + 9].split(b"\0")[0].decode("ascii", "replace")
+                names[new_type] = name
         yield pos, kind, length, names.get(kind, "?")
         pos += length
 
@@ -71,14 +79,15 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
     link-counter type (LINK_TYPES), with the FMT and FMTU records that declare it; (5) every run of bytes
     that is not a whole record of a declared type ("unparsed"), because nothing can show that it holds no
     truth: a raw log usually ends inside a record, and that record can be a SIM2. Every other record is
-    copied unchanged.
+    copied unchanged. Raises ValueError for a log damaged before its end, where bytes of a truth record could
+    pass for a record of another type.
     """
     out = bytearray()
     last = 0
     dropped = {"parm": 0, "truth": 0, "truth_format": 0, "link": 0, "link_format": 0, "unparsed": 0}
     truth_ids = set()
     link_ids = set()
-    for pos, kind, length, name in records(data):
+    for pos, kind, length, name in records(data, strict=True):
         dropped["unparsed"] += pos > last
         last = pos + length
         reason = None
