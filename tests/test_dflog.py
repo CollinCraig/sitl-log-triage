@@ -279,6 +279,24 @@ def test_blind_refuses_a_log_whose_truth_declaration_is_damaged():
     assert "EV" in {name for *_, name in dflog.records(bytes(raw))}  # why: a tolerant walk finds a false record
 
 
+@pytest.mark.parametrize("offset, value", [
+    (4, 3), (4, 22), (4, 24),  # the length of a SIM record is 23
+    (9, ord("?")), (9, ord("I")),  # the first format character: unknown, and one of another size
+])
+def test_blind_refuses_a_declaration_whose_length_does_not_match_its_format(offset, value):
+    writer = synth.Writer()
+    writer.add("SIM", EMBEDDED, 1.0, 2.0, 3.0)
+    raw = bytearray(writer.bytes())
+    raw[declaration_of(raw, SIM_ID) + offset] = value
+    for data in (bytes(raw), bytes(raw[:-1])):
+        with pytest.raises(ValueError, match="does not match its format"):
+            dflog.blind(data)
+
+
+def test_the_format_sizes_are_those_of_pymavlink():
+    assert dflog.FORMAT_SIZES == {c: struct.calcsize("<" + s) for c, (s, _m, _t) in DFReader.FORMAT_TO_STRUCT.items()}
+
+
 def test_blind_refuses_garbage_between_records_and_drops_it_after_the_last():
     raw = synth.flight()
     at = [pos for pos, *_ in dflog.records(raw)][500]

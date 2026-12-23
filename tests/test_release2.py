@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from tests import synth
-from triage import collect_predictions, generate, logread, model_eval, schema, seal, telemetry_packet
+from triage import collect_predictions, generate, holdout, logread, model_eval, schema, seal, telemetry_packet
 
 ROOT = Path(__file__).resolve().parents[1]
 SPLIT = ROOT / "published/v4/holdout"
@@ -96,3 +96,42 @@ def test_a_raw_log_that_cannot_be_blinded_fails_its_run_only():
     raw = synth.flight()
     with pytest.raises(generate.sitl.RunError, match="damaged log"):
         generate.blind_checked(raw[:5000] + b"garbage" + raw[5000:])
+
+
+DAMAGED = synth.flight()[:5000] + b"garbage" + synth.flight()[5000:]
+
+
+def test_reblind_goes_on_after_a_refused_log_and_reports_it(tmp_path, capsys):
+    split = tmp_path / "pilot"
+    for name in ("raw", "blind", "labels"):
+        (split / name).mkdir(parents=True)
+    for log_id, raw in (("a", DAMAGED), ("b", synth.flight())):
+        (split / "raw" / f"run-{log_id}.BIN").write_bytes(raw)
+        (split / "blind" / f"{log_id}.BIN").write_bytes(b"old")
+        (split / "labels" / f"{log_id}.json").write_text(json.dumps(dict(run_id=f"run-{log_id}", log_id=log_id)))
+    args = ["--split", "pilot", "--data", str(tmp_path), "--reblind"]
+    assert generate.main(args) == 1
+    assert "FAILED a (run-a), old files kept: damaged log" in capsys.readouterr().out
+    assert (split / "blind/a.BIN").read_bytes() == b"old" and "blinding" not in json.loads((split / "labels/a.json").read_text())
+    assert (split / "blind/b.BIN").read_bytes() == generate.blind_checked(synth.flight())[0]
+    (split / "raw/run-a.BIN").write_bytes(synth.flight())
+    assert generate.main(args) == 0
+
+
+@pytest.mark.parametrize("damaged, status", [(True, 1), (False, 0)])
+def test_the_holdout_runner_goes_on_after_a_failed_run_and_reports_it(tmp_path, monkeypatch, capsys, damaged, status):
+    flown = []
+
+    def generate_run(run, *_args):
+        flown.append(run["run_id"])
+        generate.blind_checked(DAMAGED if damaged and len(flown) == 1 else synth.Writer().bytes())
+        return dict(log_id="x", flight=dict(outcome="landed"))
+    monkeypatch.setattr(generate, "generate_run", generate_run)
+    monkeypatch.setattr(generate.sitl, "check_dependencies", dict)
+    monkeypatch.setattr(generate.sitl, "wall_power_online", lambda: True)
+    monkeypatch.setattr(holdout.socket, "if_nameindex", lambda: [(1, "lo")])
+    monkeypatch.setattr("subprocess.check_output", lambda *_args, **_kwargs: "commit")
+    monkeypatch.setattr(holdout, "ROOT", tmp_path)
+    monkeypatch.setattr("sys.argv", ["holdout", "--fly"])
+    assert holdout.main() == status
+    assert len(flown) == 40 and capsys.readouterr().out.count("FAILED: damaged log") == status

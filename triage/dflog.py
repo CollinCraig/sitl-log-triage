@@ -9,6 +9,15 @@ type, length, name, field format and field names of every other record type.
 import struct
 
 HEAD1, HEAD2, FMT_TYPE, FMT_LEN = 0xA3, 0x95, 128, 89
+# Bytes of each DataFlash format character (ArduPilot libraries/AP_Logger/LogStructure.h; g is a 2-byte float).
+FORMAT_SIZES = {"a": 64, "b": 1, "B": 1, "h": 2, "H": 2, "i": 4, "I": 4, "f": 4, "d": 8, "g": 2, "n": 4, "N": 16,
+                "Z": 64, "c": 2, "C": 2, "e": 4, "E": 4, "L": 4, "M": 1, "q": 8, "Q": 8}
+
+
+def declared_length(fmt):
+    """Record length that the format string of an FMT record implies, or None with an unknown format character."""
+    sizes = [FORMAT_SIZES.get(chr(c)) for c in fmt.split(b"\0")[0]]
+    return None if None in sizes else 3 + sum(sizes)
 
 
 def records(data, strict=False):
@@ -16,7 +25,8 @@ def records(data, strict=False):
 
     A record cut off at the end of the log ends the walk: its payload is not searched for more records. After any
     other bytes that do not parse, the next header can be a real one or two payload bytes that look like one. The
-    walk goes on from there, which suits reading a damaged log, but with strict=True it raises ValueError.
+    walk goes on from there, which suits reading a damaged log, but with strict=True it raises ValueError. So does a
+    declaration whose length differs from its format string: a wrong length puts later headers in the wrong place.
 
     FMT itself is always 89 bytes. A record that declares anything else for type 128 is damaged and is skipped.
     """
@@ -42,6 +52,8 @@ def records(data, strict=False):
             if new_type == FMT_TYPE and (new_len, name) != (FMT_LEN, "FMT"):
                 pos += length
                 continue
+            if strict and new_len != declared_length(data[pos + 9:pos + 25]):
+                raise ValueError(f"damaged log: the length of record type {name!r} does not match its format")
             if new_len >= 3:
                 lengths[new_type] = new_len
                 names[new_type] = name

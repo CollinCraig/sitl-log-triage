@@ -104,7 +104,7 @@ Every version of the binaries still shows which flights have a fault, and so doe
 
 This shows whether a flight has a fault, and for vibration which one. It does not show when the fault starts. Using it takes labelled flights from this driver to compare with. The release 2 models had one packet for each session and no other flight, the rules do not use the absolute arm time, and none of the 73 evidence texts in the model predictions mentions arming. The scores stand as a record of those runs. A tool that is tuned on labelled logs from this driver must not see absolute times.
 
-Blinding does not fix this. Removing it would mean shifting every time in the logs, the packets and the labels, and those are the scored inputs. The driver now starts its arming loop at a fixed boot time in every flight (`ARM_FROM_S` in `triage/sitl.py`). In six check flights with the fixed driver, two missions flown with and without their fault, the arm times were 45.631 s five times and 45.606 s once, a faulted flight. New flights need the new driver.
+Blinding does not fix this. Removing it would mean shifting every time in the logs, the packets and the labels, and those are the scored inputs. The driver now starts its arming loop at a fixed boot time in every flight (`ARM_FROM_S` in `triage/sitl.py`). The loop asks for GUIDED first and sends the arm command at least 1 s later. The restore values are still read only for a faulted flight, but the reads must end before that time or the run is refused. In six check flights with the fixed driver, two missions flown with and without their fault, the arm times were 45.631 s five times and 45.606 s once, a faulted flight. New flights need the new driver.
 
 The clock leaks the run order as well. The logs keep the GPS time, and sorting the 40 files by it gives exactly the order of `manifest/v4.json`, which lists the planned fault of each run. Give a tool one log at a time and never the manifest.
 
@@ -126,7 +126,7 @@ python3 -m triage.onset_diagnostic
 python3 -m pytest -q tests
 ```
 
-`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Ten files changed after v2.0.0: the prediction validator, the blinder, the error handling of the generator, the rules, the log reader, the model runner, the flight driver, the scorer's failure report and split check, the package start-up file and the scorecard's asset paragraph. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
+`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Eleven files changed after v2.0.0: the prediction validator, the blinder, the error handling of the generator and of the holdout runner, the rules, the log reader, the model runner, the flight driver, the scorer's failure report and split check, the package start-up file and the scorecard's asset paragraph. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
 
 For binary replay, download both assets into the repository root, then run:
 
@@ -320,7 +320,7 @@ These come from the independent audit and from the limits recorded during the wo
 | `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
 | `results/` | The score tables as written at each stage. |
 | `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
-| `tests/` | 290 tests covering synthetic fixtures, archived scores, blinding (link counters, logger statistics and damaged logs included), the flight driver's arming schedule, the agent freeze record, the CI steps, holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup and launch. One binary replay test requires a binary archive (a v2.0.0 or v2.0.1 copy is blinded again and checked against the v2.0.2 digests). Three program-lookup tests run only on Windows. |
+| `tests/` | 299 tests covering synthetic fixtures, archived scores, blinding (link counters, logger statistics and damaged logs included), the flight driver's arming schedule, the agent freeze record, the CI steps, holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup and launch. One binary replay test requires a binary archive (a v2.0.0 or v2.0.1 copy is blinded again and checked against the v2.0.2 digests). Three program-lookup tests run only on Windows. |
 
 ### Release 1 material held back
 

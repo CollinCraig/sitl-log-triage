@@ -78,14 +78,24 @@ def blind_checked(raw):
 
 
 def reblind(split_dir):
-    """Rewrite every blinded log of a split from its raw log (after a change to the blinding rules)."""
+    """Rewrite every blinded log of a split from its raw log (after a change to the blinding rules).
+
+    Returns the number of raw logs that were refused. Their old blinded log and label stay as they were.
+    """
+    failures = 0
     for label_path in sorted((split_dir / "labels").glob("*.json")):
         label = json.loads(label_path.read_text(encoding="utf-8"))
         raw = (split_dir / "raw" / f"{label['run_id']}.BIN").read_bytes()
-        blinded, label["blinding"] = blind_checked(raw)
+        try:
+            blinded, label["blinding"] = blind_checked(raw)
+        except sitl.RunError as error:
+            failures += 1
+            print(f"FAILED {label['log_id']} ({label['run_id']}), old files kept: {error}", flush=True)
+            continue
         (split_dir / "blind" / f"{label['log_id']}.BIN").write_bytes(blinded)
         label_path.write_text(json.dumps(label, indent=1) + "\n", encoding="utf-8")
         print(f"reblinded {label['log_id']}: {label['blinding']}")
+    return failures
 
 
 def registered(manifest_path):
@@ -152,8 +162,7 @@ def main(argv=None):
     if args.only:
         runs = [r for r in runs if r["run_id"] in args.only]
     if args.reblind:
-        reblind(args.data / args.split)
-        return 0
+        return 1 if reblind(args.data / args.split) else 0
     provenance = sitl.check_dependencies()
     provenance["generator_commit"] = subprocess.run(
         ["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()

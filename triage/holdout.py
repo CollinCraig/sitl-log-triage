@@ -120,7 +120,7 @@ def main():
     if PLAN.read_bytes() != payload:
         raise ValueError("registered plan differs")
     if not args.fly:
-        return
+        return 0
     from . import generate, sitl
     import subprocess
     # The network namespace is a prerequisite even when this module is invoked directly.
@@ -134,6 +134,7 @@ def main():
     provenance["generator_base"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     split = ROOT / "data/v4/holdout"
     done = generate.existing_labels(split)
+    failures = 0
     for run in runs:
         if run["run_id"] in done:
             label = done[run["run_id"]]
@@ -142,9 +143,15 @@ def main():
             continue
         if not sitl.wall_power_online():
             raise RuntimeError("wall power unavailable")
-        label = generate.generate_run(run, split, Path.home() / "sitl-triage-work", provenance, args.speedup)
+        try:
+            label = generate.generate_run(run, split, Path.home() / "sitl-triage-work", provenance, args.speedup)
+        except sitl.RunError as error:
+            failures += 1
+            print(run["run_id"], f"FAILED: {error}", flush=True)
+            continue
         print(run["run_id"], label["log_id"], label["flight"]["outcome"], flush=True)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
