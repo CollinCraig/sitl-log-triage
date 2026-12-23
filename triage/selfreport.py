@@ -35,11 +35,14 @@ def triage(log):
     spans = log.armed_spans()
     times, subsystem = log.series("ERR", "Subsys")
     _, code = log.series("ERR", "ECode")
-    open_events, predictions = {}, []
+    open_events, predictions, current = {}, [], None
     for when, s, c in zip(times, subsystem, code):
         entry = SUBSYSTEMS.get(int(s))
-        if entry is None or not any(arm <= when <= end for arm, end in spans):
+        period = next((span for span in spans if span[0] <= when <= span[1]), None)
+        if entry is None or period is None:
             continue
+        if period != current:  # an event left open by one flight must not hide the next flight's fault
+            open_events, current = {}, period
         fault_class, codes = entry
         if int(c) == 0:
             if fault_class in open_events:

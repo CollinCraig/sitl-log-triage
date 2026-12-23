@@ -128,6 +128,24 @@ def test_selfreport_reads_only_the_autopilot_error_records(tmp_path):
     assert [(p["fault_class"], p["onset_s"], p["end_s"]) for p in predictions] == [("gps_glitch", ONSET, END)]
 
 
+def test_selfreport_reports_the_same_fault_again_in_the_next_armed_period(tmp_path):
+    from triage import selfreport
+    log = synth.Writer()
+    for arm, records in ((0.0, [(5.0, 1), (6.0, 1)]), (20.0, [(25.0, 1), (27.0, 0)])):
+        log.add("ARM", arm + 1.0, 1)
+        for when, code in records:
+            log.add("ERR", when, 5, code)
+        log.add("ARM", arm + 10.0, 0)
+        log.add("ERR", arm + 12.0, 5, 1)  # disarmed: not a flight fault
+    path = tmp_path / "synthetic.BIN"
+    path.write_bytes(log.bytes())
+    assert logread.load(path).armed_spans() == [(1.0, 10.0), (21.0, 30.0)]
+    predictions = schema.validate(selfreport.triage_file(path))["predictions"]
+    # The repeat at 6 s belongs to the event still open from 5 s. The one at 25 s is a new flight's fault.
+    assert [(p["fault_class"], p["onset_s"], p["end_s"]) for p in predictions] == [
+        ("rc_loss", 5.0, None), ("rc_loss", 25.0, 27.0)]
+
+
 HEADER = len(synth.Writer().bytes())
 
 
