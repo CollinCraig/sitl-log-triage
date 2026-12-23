@@ -205,6 +205,13 @@ def decode(vendor, events):
     return next(i["text"] for i in reversed(items) if i["type"] == "agent_message"), completed["usage"], MODELS[vendor]
 
 
+def unfence(answer):
+    """The answer without a Markdown code fence around it. Linear time: a regex for the blanks before a closing
+    fence is quadratic in a long run of blanks inside the answer."""
+    text = re.sub(r"^`{3}(?:json)?\s*", "", answer.strip())
+    return text[:-3].rstrip() if text.endswith("```") else text
+
+
 def child_env():
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("ANTHROPIC", "OPENAI", "CLAUDE", "MCP_", "CODEX_",
@@ -238,7 +245,8 @@ def predict(vendor, prompt, transcript=None):
             result = subprocess.run(args, executable=exe, input=prompt, cwd=cwd, env=env, capture_output=True, text=True,
                                     encoding="utf-8", errors="replace", timeout=300)
             elapsed = time.perf_counter() - started
-        events = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+        # Not splitlines(): it also breaks at U+2028, U+2029 and U+0085, which JSON strings may hold unescaped.
+        events = [json.loads(line) for line in result.stdout.split("\n") if line.startswith("{")]
         if result.returncode == 0 and transcript:
             tmp = transcript.with_suffix(".tmp")
             tmp.write_text(json.dumps(dict(events=events, elapsed=elapsed, version=version, prompt_sha256=digest)), encoding="utf-8")
@@ -248,8 +256,7 @@ def predict(vendor, prompt, transcript=None):
                       if e.get("type") in ("error", "turn.failed", "result")]
             raise RuntimeError(f"{vendor} exit {result.returncode}: {str(errors)[-350:]} {result.stderr[-350:]}")
     answer, usage, model = decode(vendor, events)
-    clean = re.sub(r"^\s*`{3}(?:json)?\s*|\s*`{3}\s*$", "", answer.strip())
-    pred = json.loads(clean)["predictions"]
+    pred = json.loads(unfence(answer))["predictions"]
     receipt = dict(model=model, cli=version, usage=usage, inference_s=elapsed,
                    answer_sha256=hashlib.sha256(answer.encode()).hexdigest())
     if vendor in ("claude", "codex"):

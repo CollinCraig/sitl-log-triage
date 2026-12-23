@@ -39,6 +39,8 @@ def load_splits(data, splits):
     labels, blind_dirs = {}, []
     for split in splits.split(","):
         part = load_labels(Path(data) / split / "labels")
+        if not part and "," in splits:  # a score of the other parts must not pass for one of the joined split
+            raise schema.SchemaError(f"no labels for {split!r}, one of the splits {splits!r}")
         if set(part) & set(labels):
             raise schema.SchemaError(f"log ids repeat across the splits {splits}")
         labels.update(part)
@@ -237,6 +239,9 @@ def failures_markdown(cases, blind_dir, title, limit=12):
         path = paths[0]
         if log_id not in logs:
             logs[log_id] = logread.load(path)
+        last = logs[log_id].span()[1]
+        if start > last:  # nothing to show, and beyond 2**53 s a row for each second would never end
+            return f"(the log ends at {last:.1f} s)"
         return logread.excerpt(logs[log_id], math.floor(start), math.ceil(end))
 
     misses = sorted(cases["misses"], key=lambda c: (-c["fault"]["severity"], c["log_id"]))
@@ -284,7 +289,8 @@ def main(argv=None):
                                            encoding="utf-8")
     Path(f"{out}.metrics.md").write_text(table, encoding="utf-8")
     Path(f"{out}.failures.md").write_text(
-        failures_markdown(cases, blind_dirs, f"Failure cases: {tool} on the {args.split} split"), encoding="utf-8")
+        failures_markdown(cases, blind_dirs, f"Failure cases: {tool} on the {args.split} split"), encoding="utf-8",
+        errors="backslashreplace")  # a tool's evidence may hold an unpaired surrogate, which UTF-8 cannot encode
     print(table)
     return 0
 

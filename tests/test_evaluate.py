@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from triage import evaluate, schema
+from tests import synth
+from triage import compare, dflog, evaluate, logread, schema
 
 
 def label(log_id, faults=(), t_arm=40.0, t_end=120.0):
@@ -102,7 +103,6 @@ def test_prediction_schema_rejects_bad_records(tmp_path):
 
 
 def test_paired_bootstrap_separates_a_better_tool_from_an_equal_one():
-    from triage import compare
     classes = ["gps_glitch", "baro", "compass", "vibration"]
     labels, perfect, blind_tool = {}, {}, {}
     for i in range(24):
@@ -115,3 +115,72 @@ def test_paired_bootstrap_separates_a_better_tool_from_an_equal_one():
     assert better["candidate_beats_baseline"] and better["difference_ci95"][0] > 0
     same = compare.compare(labels, perfect, perfect, resamples=300)
     assert not same["candidate_beats_baseline"] and same["macro_f1_difference"] == 0
+
+
+def split_with_one_clean_log(root, *preds, evidence=None):
+    """A split "s" with one clean synthetic log "a" (it ends at 110 s), and a predictions file. Returns its path."""
+    for name in ("labels", "blind"):
+        (root / "s" / name).mkdir(parents=True)
+    (root / "s" / "labels" / "a.json").write_text(json.dumps(label("a", t_end=110.0)), encoding="utf-8")
+    (root / "s" / "blind" / "a.BIN").write_bytes(dflog.blind(synth.flight())[0])
+    rec = record("a", *preds)
+    for prediction in rec["predictions"]:
+        prediction["evidence"] = evidence
+    path = root / "p.jsonl"
+    path.write_text(json.dumps(rec) + "\n", encoding="utf-8")
+    return path
+
+
+def test_a_false_alarm_far_beyond_the_log_does_not_hang_the_failure_report(tmp_path, monkeypatch):
+    # From 2**53 on, adding one second to a float changes nothing, so a row for each second never reached the end.
+    path = split_with_one_clean_log(tmp_path, ("baro", 1e16), ("baro", 60.0))
+    calls, read = [], logread.Log.at
+
+    def counted(*args, **kwargs):
+        calls.append(1)
+        assert len(calls) < 5000, "the excerpt does not end"
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(logread.Log, "at", counted)
+    assert evaluate.main(["--split", "s", "--data", str(tmp_path), "--predictions", str(path)]) == 0
+    report = (tmp_path / "p.failures.md").read_text(encoding="utf-8")
+    assert "(the log ends at " in report and "GUIDED" in report  # no rows for the first, an excerpt for the second
+
+
+def test_half_of_an_emoji_in_the_evidence_does_not_stop_the_failure_report(tmp_path):
+    # JSON lets a model write an unpaired surrogate escape. UTF-8 cannot encode the character.
+    path = split_with_one_clean_log(tmp_path, ("baro", 60.0), evidence="spike " + chr(0xD83D))
+    assert evaluate.main(["--split", "s", "--data", str(tmp_path), "--predictions", str(path)]) == 0
+    assert "Tool evidence: spike \\ud83d." in (tmp_path / "p.failures.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("splits", ["s,missing", "s, s2", "s,"])
+def test_a_joined_split_without_labels_in_one_part_is_refused(tmp_path, splits):
+    for split, log_id in (("s", "a"), ("s2", "b")):
+        (tmp_path / split / "labels").mkdir(parents=True)
+        (tmp_path / split / "labels" / f"{log_id}.json").write_text(json.dumps(label(log_id)), encoding="utf-8")
+    assert sorted(evaluate.load_splits(tmp_path, "s,s2")[0]) == ["a", "b"]
+    with pytest.raises(schema.SchemaError, match="no labels for"):
+        evaluate.load_splits(tmp_path, splits)
+
+
+def test_compare_refuses_predictions_that_do_not_cover_exactly_the_split():
+    labels, good = {"a": label("a")}, {"a": record("a")}
+    for bad in ({}, {**good, "zz": record("zz")}):
+        for baseline, candidate in ((good, bad), (bad, good)):
+            with pytest.raises(schema.SchemaError, match="do not cover the split"):
+                compare.compare(labels, baseline, candidate, resamples=2)
+
+
+def test_a_macro_f1_gain_of_exactly_0_10_meets_the_registered_bar():
+    # Class F1 is 1 or 0.5, so macro F1 is 0.8 against 0.9. In floats 0.9 - 0.8 is 0.09999999999999998.
+    classes = ["gps_loss", "gps_glitch", "baro", "compass", "vibration"]
+    labels, baseline, candidate = {}, {}, {}
+    for i in range(30):
+        cls, log_id = classes[i % 5], f"s{i:02d}"
+        labels[log_id] = label(log_id, [fault(cls, 60, 70)])
+        for predictions, weak in ((baseline, classes[3:]), (candidate, classes[4:])):
+            predictions[log_id] = record(log_id, *([(cls, 61.0)] if cls not in weak or i < 10 else []))
+    result = compare.compare(labels, baseline, candidate, resamples=300)
+    assert (result["baseline"]["macro_f1"], result["candidate"]["macro_f1"]) == (0.8, 0.9)
+    assert result["difference_ci95"][0] > 0 and result["candidate_beats_baseline"]

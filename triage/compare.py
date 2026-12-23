@@ -14,6 +14,7 @@ from pathlib import Path
 from . import evaluate, schema
 
 REPO = Path(__file__).resolve().parent.parent
+ROUNDING = 1e-9  # a difference that equals a registered limit must not fail it by float rounding (0.9 - 0.8 < 0.1)
 
 
 def macro_f1(labels, predictions, log_ids):
@@ -28,6 +29,8 @@ def macro_f1(labels, predictions, log_ids):
 
 
 def compare(labels, baseline, candidate, resamples=10_000, seed=1):
+    for predictions in (baseline, candidate):
+        evaluate.evaluate(labels, predictions)  # refuses missing and unknown log ids, which the samples below hide
     ids = sorted(labels)
     base_f1, base = macro_f1(labels, baseline, ids)
     cand_f1, cand = macro_f1(labels, candidate, ids)
@@ -46,10 +49,10 @@ def compare(labels, baseline, candidate, resamples=10_000, seed=1):
     base_clean = base["clean_runs"]["logs_with_any_prediction"]
     cand_clean = cand["clean_runs"]["logs_with_any_prediction"]
     conditions = {
-        "macro_f1_higher_by_0.10_and_interval_excludes_zero": cand_f1 - base_f1 >= 0.10 and low > 0,
+        "macro_f1_higher_by_0.10_and_interval_excludes_zero": cand_f1 - base_f1 >= 0.10 - ROUNDING and low > 0,
         "clean_runs_flagged_not_higher": cand_clean <= base_clean,
         "median_onset_error_at_most_2s_worse": (
-            onset(cand) is not None and (onset(base) is None or onset(cand) <= onset(base) + 2.0)),
+            onset(cand) is not None and (onset(base) is None or onset(cand) <= onset(base) + 2.0 + ROUNDING)),
     }
     return {
         "logs": len(ids), "resamples": resamples,

@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import textwrap
+import time
 
 import pytest
 
@@ -411,3 +412,46 @@ def test_the_program_is_checked_again_and_pinned_at_launch(tmp_path, monkeypatch
     with pytest.raises(_Launched):
         model_eval.predict("claude", "prompt")
     assert calls == [("version", [exe, "--version"], exe), ("run", [exe, "-p"], exe)]
+
+
+# What the runner does with a CLI's output.
+
+
+@pytest.mark.parametrize("answer, expected", [
+    ('{"predictions":[]}', '{"predictions":[]}'),
+    ('\n```json\n{"predictions":[]}\n```\n', '{"predictions":[]}'),
+    ('``` {"predictions":[]} ```', '{"predictions":[]}'),
+    ('```json\n{"predictions":[]}', '{"predictions":[]}'),
+    ('{"predictions":[]}\n```', '{"predictions":[]}'),
+    ("```", ""), ("``````", ""), ("x````", "x`"), ("", ""),
+])
+def test_the_code_fence_around_an_answer_is_removed(answer, expected):
+    assert model_eval.unfence(answer) == expected
+
+
+def session(monkeypatch, tmp_path, answer):
+    """Make predict() receive `answer` from a Claude CLI that is never started."""
+    events = [{"type": "system", "subtype": "init", "model": model_eval.MODELS["claude"]},
+              {"type": "result", "result": answer, "usage": {}}]
+    stdout = "".join(json.dumps(event, ensure_ascii=False) + "\n" for event in events)
+    exe = str(tmp_path / "claude.exe")
+    monkeypatch.setattr(model_eval, "command", lambda vendor: [exe])
+    monkeypatch.setattr(model_eval, "safe_program", lambda path, source: path)
+    monkeypatch.setattr(model_eval.subprocess, "check_output", lambda *args, **kwargs: "1.0\n")
+    monkeypatch.setattr(model_eval.subprocess, "run",
+                        lambda args, **kwargs: subprocess.CompletedProcess(args, 0, stdout, ""))
+
+
+def test_a_long_run_of_blanks_in_an_answer_is_parsed_in_linear_time(tmp_path, monkeypatch):
+    session(monkeypatch, tmp_path, '```json\n{"predictions":[' + "\n" * 30_000 + "]}\n```")
+    started = time.process_time()
+    assert model_eval.predict("claude", "prompt")[0] == []
+    assert time.process_time() - started < 1.0  # about 10 s when the closing fence was searched for with a regex
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85"])
+def test_a_unicode_line_separator_inside_an_answer_does_not_split_the_event(tmp_path, monkeypatch, separator):
+    # JSON writers may leave these characters unescaped, and str.splitlines breaks a line at each of them.
+    prediction = {"fault_class": "baro", "onset_s": 60.0, "evidence": f"drift{separator}then return"}
+    session(monkeypatch, tmp_path, json.dumps({"predictions": [prediction]}, ensure_ascii=False))
+    assert model_eval.predict("claude", "prompt")[0] == [prediction]
