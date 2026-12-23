@@ -56,8 +56,10 @@ def is_truth_type(name):
 
 # Ground-station link counters. MAV counts the MAVLink packets received on each channel and UART the
 # bytes received on each serial port, so both count the fault injector's PARAM_SET packets
-# (triage/sitl.py set_param) and show when a fault starts and ends. No scored system reads them.
-LINK_TYPES = frozenset({"MAV", "UART"})
+# (triage/sitl.py set_param) and show when a fault starts and ends. DSF counts the blocks and bytes the
+# logger itself wrote, the removed PARM records included, so written minus remaining records shows the same.
+# No scored system reads them.
+LINK_TYPES = frozenset({"MAV", "UART", "DSF"})
 
 
 def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):

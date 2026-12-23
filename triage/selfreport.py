@@ -32,13 +32,13 @@ SUBSYSTEMS = {
 
 
 def triage(log):
-    arm, end = log.flight_span()
+    spans = log.armed_spans()
     times, subsystem = log.series("ERR", "Subsys")
     _, code = log.series("ERR", "ECode")
     open_events, predictions = {}, []
     for when, s, c in zip(times, subsystem, code):
         entry = SUBSYSTEMS.get(int(s))
-        if entry is None or not arm <= when <= end:
+        if entry is None or not any(arm <= when <= end for arm, end in spans):
             continue
         fault_class, codes = entry
         if int(c) == 0:

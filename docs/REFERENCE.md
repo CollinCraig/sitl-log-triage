@@ -9,6 +9,7 @@ unchanged, except for link paths and two words that named the README itself.
 - [Release 2: unseen fault settings](#release-2-unseen-fault-settings)
   - [What the comparison measures](#what-the-comparison-measures)
   - [Blinding fix in v2.0.1](#blinding-fix-in-v201)
+  - [Second blinding fix, v2.0.2](#second-blinding-fix-v202)
   - [Onset timing on the holdout](#onset-timing-on-the-holdout)
   - [Reproduce release 2](#reproduce-release-2)
 - [Release 1: original comparison](#release-1-original-comparison)
@@ -80,7 +81,17 @@ Release 1 repeated 31/42 (class, variant, severity) cells and 18/42 exact parame
 
 The v2.0.0 blinded binaries kept two autopilot record types, `MAV` and `UART`. They count every MAVLink packet and byte the autopilot received. The fault injector sets each fault with ground-station `PARAM_SET` packets, so these counters show when a fault starts and ends, and how many parameters it sets, without any sensor data. An audit detector that read only these counters found 28 of 28 holdout faults with no false alarm and every onset inside the scoring window.
 
-No scored system read them. The release 2 models received only the telemetry packets, which have no `MAV` or `UART` column, and the rules do not read them. The release 1 agent could load every record type; the audit's scan of the retained release 1 transcripts (72 dev and 108 test sessions, and the pilot) found no session that read them. v2.0.1 removes both record types and changes nothing else in the binaries, so packets, predictions and scores are unchanged. `published/v4/holdout/inventory.json` lists the v2.0.1 digests, `evaluated_bin_sha256` still names the bytes that were scored, and `execution.json` keeps the v2.0.0 digests.
+No scored system read them. The release 2 models received only the telemetry packets, which have no `MAV` or `UART` column, and the rules do not read them. The release 1 agent could load every record type; the audit's scan of the retained release 1 transcripts (72 dev and 108 test sessions, and the pilot) found no session that read them. v2.0.1 removes both record types and changes nothing else in the binaries, so packets, predictions and scores are unchanged. `evaluated_bin_sha256` in `published/v4/holdout/inventory.json` still names the bytes that were scored, and `execution.json` keeps the v2.0.0 digests.
+
+### Second blinding fix, v2.0.2
+
+The v2.0.1 binaries still leak the fault times. ArduPilot logs its own logger statistics once a second in `DSF`, and they count every record written, the `SIM_` parameter records that blinding removes included. Records written minus records left in the file jumps in the second of each injection. A red-team detector that reads only `DSF` and record lengths found 28 of 28 holdout faults, 26 with onset and end inside a one-second interval, and flagged 0 of 12 clean logs.
+
+No release 2 system read `DSF`: the packets have no such column and the rules do not read it. The release 1 agent could load every record type. Its transcripts have not been scanned for `DSF`.
+
+The blinder now removes `DSF` as well. The same detector finds 0 of 28 faults on the re-blinded files, because its input is gone. Blinding the v2.0.0 and the v2.0.1 binaries again gives identical bytes for all 40 logs. Packets, rules predictions and scores are unchanged. The inventory and the labels list the v2.0.2 digests, and `execution.json` keeps those of v2.0.0 and v2.0.1.
+
+**The v2.0.2 archive is not published yet.** Until it is, download v2.0.1 and run each file through `triage.dflog.blind()` before you give it to a tool.
 
 ### Onset timing on the holdout
 
@@ -100,7 +111,7 @@ python3 -m triage.onset_diagnostic
 python3 -m pytest -q tests
 ```
 
-`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Five files changed after v2.0.0: the prediction validator, the blinder, the model runner, the package start-up file and the scorecard's asset link. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
+`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Seven files changed after v2.0.0: the prediction validator, the blinder, the rules, the log reader, the model runner, the package start-up file and the scorecard's asset paragraph. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
 
 For binary replay, download both assets into the repository root, then run:
 
@@ -110,7 +121,7 @@ tar -xzf sitl-log-triage-v2-holdout-blind-bins.tar.gz -C published/v4/holdout
 python3 -m pytest -q tests/test_holdout.py
 ```
 
-A copy of the v2.0.0 archive also passes: the test blinds it again and checks the result against the v2.0.1 digests.
+A copy of the v2.0.0 or v2.0.1 archive passes too: the test blinds it again and checks the result against the v2.0.2 digests in the inventory.
 
 To prepare the identical model observations, run `python3 -m triage.telemetry_packet published/v4/holdout/blind reports/v4/packets`. On Windows with an authenticated CLI, run `python -m triage.model_eval VENDOR reports/v4/packets reports/v4/VENDOR`, substituting `codex`, `claude` or `gemini` for VENDOR in both places. Gemini uses the Google Antigravity CLI selected by `TRIAGE_GEMINI_CLI`, which must be a fully qualified path outside the working directory to an existing program file. On Windows its name must end in `.exe`, `.com`, `.bat` or `.cmd`, because Windows adds `.exe` to a name without an extension and would start a different file. The runner looks for each CLI only in fully qualified `PATH` directories and under `%APPDATA%`. On Windows that means a drive letter with a root or a UNC share, so `\tools`, `/tools` and `C:tools` are refused, and a `\\?\` prefix is accepted only before one of those (`\\?\C:\` or `\\?\UNC\server\share`), never on its own or before another device such as `\\?\UNC` or `\\.\pipe`. It resolves links, `..` and other names for each location and refuses any that is the working directory or a folder under it, so start it from the repository root, not from a folder that contains `%APPDATA%`. The runner checks each program again just before it starts it and hands Windows that exact file, so no search or added extension changes which file runs. Importing `triage` also sets `NoDefaultCurrentDirectoryInExePath` so Windows does not start programs from the working directory either. The driver retains successful CLI transcripts locally for audit and parser replay. The input contains only numeric flight observations and the common task instruction. CLI sessions start in fresh temporary directories, and retained predictions must pass tool-activity checks.
 
@@ -294,7 +305,7 @@ These come from the independent audit and from the limits recorded during the wo
 | `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
 | `results/` | The score tables as written at each stage. |
 | `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
-| `tests/` | 234 tests covering synthetic fixtures, archived scores, blinding (link counters included), holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup and launch. One binary replay test requires the v2.0.1 archive (a v2.0.0 copy is blinded again and checked against the v2.0.1 digests). Three program-lookup tests run only on Windows. |
+| `tests/` | 242 tests covering synthetic fixtures, archived scores, blinding (link counters and logger statistics included), holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup and launch. One binary replay test requires a binary archive (a v2.0.0 or v2.0.1 copy is blinded again and checked against the v2.0.2 digests). Three program-lookup tests run only on Windows. |
 
 ### Release 1 material held back
 
@@ -353,7 +364,8 @@ The sandbox, layer by layer:
 `tests/test_agent_sandbox.py` (16 tests) checks the sandbox copy and the jail on fixtures. Blinding removes the
 simulator-truth records and every `SIM_` parameter record from a log. The release 1 logs also kept the `MAV` and
 `UART` link counters, which carry the injection times. No retained session read them (see
-[Blinding fix in v2.0.1](#blinding-fix-in-v201)), and the blinder now removes them as well. Blinded logs are named by a random 12-hex id
+[Blinding fix in v2.0.1](#blinding-fix-in-v201)). They also kept the `DSF` logger statistics, and the transcripts have not
+been scanned for those (see [Second blinding fix, v2.0.2](#second-blinding-fix-v202)). The blinder now removes all three. Blinded logs are named by a random 12-hex id
 with no link to the run, the seed or the fault.
 
 ## How to reproduce
@@ -458,7 +470,8 @@ python3 -m triage.compare --data data/v3 --split test --baseline reports/v3/test
 ### Plug in another tool
 
 1. Give the tool a copy of `data/<tag>/<split>/blind/` and nothing else from this repository. Blind directories
-   written before v2.0.1 still hold the `MAV` and `UART` link counters. Rewrite them from the raw logs first with
+   written before the `DSF` fix still hold the `DSF` logger statistics, and those from before v2.0.1 also the `MAV`
+   and `UART` link counters. Rewrite them from the raw logs first with
    `python3 -m triage.generate --manifest v3 --split <split> --reblind`.
 2. The tool writes one JSON line for each log in the format of `triage/schema.py`. The validator rejects a line with its line number when a number is not finite, `onset_s` or a cost is negative, `end_s` is before `onset_s`, or `confidence` is outside 0 to 1.
 3. Score the file with `python3 -m triage.evaluate`.

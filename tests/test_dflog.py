@@ -182,3 +182,56 @@ def test_a_counter_only_detector_finds_the_injection_before_blinding_and_nothing
     assert counter_cheat(clean) == []
     # After blinding the faulted and the clean flight give the detector the same nothing.
     assert counter_cheat(dflog.blind(faulted)[0]) == counter_cheat(dflog.blind(clean)[0]) == []
+
+
+def logger_flight(injections=()):
+    """A 10 Hz log with the logger's own statistics once a second: DSF counts every record written since the last one."""
+    fmt, kind = "<QIHIIII", 86
+    w = synth.Writer()
+    w.out += synth.HEAD + bytes([128]) + struct.pack(
+        "<BB4s16s64s", kind, 3 + struct.calcsize(fmt), synth._pad("DSF", 4), synth._pad("QIHIIII", 16),
+        synth._pad("TimeUS,Dp,Blk,Bytes,FMn,FMx,FAv", 64))
+    w.add("ARM", 40.0, 1)
+    mark = len(w.out)
+    for tick in range(400, 1100):
+        t = tick / 10
+        for when, params in injections:
+            if t <= when < t + 0.1:
+                for name, value in params.items():
+                    w.add("PARM", when, name, value)
+        w.add("BARO", t, 0, 10.0)
+        w.add("SIM", t, 0.0, 0.0, 90.0)
+        if tick % 10 == 9:
+            size = 3 + struct.calcsize(fmt)
+            written = bytes(w.out[mark:])
+            count = sum(1 for _ in dflog.records(synth.Writer().bytes() + written)) - len(synth.TYPES) - 1
+            mark = len(w.out)
+            w.out += synth.HEAD + bytes([kind]) + struct.pack(
+                fmt, int(t * 1e6), 0, count + 1, len(written) + size, 0, 0, 0)
+    w.add("ARM", 110.0, 0)
+    return w.bytes()
+
+
+def logger_cheat(data):
+    """Compare what the logger says it wrote with the records that are left. Return the times that stand out."""
+    rows, left = [], 0
+    for pos, _kind, length, name in dflog.records(data):
+        if name == "DSF":
+            time_us, _dropped, _blocks, written = struct.unpack_from("<QIHI", data, pos + 3)
+            rows.append((time_us / 1e6, written - left - length))
+            left = 0
+        elif name not in ("FMT", "ARM"):
+            left += length
+    usual = statistics.median(n for _t, n in rows) if rows else 0
+    return [t for t, n in rows if n > usual]
+
+
+def test_logger_statistics_do_not_show_the_removed_records():
+    raw = logger_flight(INJECTION)
+    onset, end = INJECTION[0][0], INJECTION[1][0]
+    leaking, _dropped = dflog.blind(raw.replace(b"DSF\0", b"DSX\0"))  # the same log with DSF kept
+    assert logger_cheat(leaking.replace(b"DSX\0", b"DSF\0")) == [60.9, 66.9]
+    assert onset - 2 <= 60.9 <= end + 5
+    blinded, dropped = dflog.blind(raw)
+    assert dropped["link"] == 70 and dropped["link_format"] == 1
+    assert logger_cheat(blinded) == logger_cheat(dflog.blind(logger_flight())[0]) == []

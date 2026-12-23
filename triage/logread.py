@@ -2,10 +2,13 @@
 
 Times are seconds since autopilot boot (TimeUS / 1e6).
 """
+import tempfile
 from pathlib import Path
 
 import numpy as np
 from pymavlink import DFReader
+
+from . import dflog
 
 # record type -> numeric fields to keep
 FIELDS = {
@@ -25,6 +28,7 @@ FIELDS = {
     "EV": ["Id"],
     "ARM": ["ArmState"],
 }
+HEADER_ONLY = bytes([dflog.HEAD1, dflog.HEAD2, 0])  # stands in for a file without one good record: no data, no error
 MODES = {0: "STABILIZE", 2: "ALT_HOLD", 3: "AUTO", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND", 17: "BRAKE",
          21: "SMART_RTL"}
 
@@ -67,8 +71,40 @@ class Log:
                 end = float(later[0])
         return start, end
 
+    def armed_spans(self):
+        """[(arm time, disarm time)] of every armed period in the log, else the whole log as one period.
+
+        One log can hold several flights: with the ArduPilot default LOG_FILE_DSRMROT = 0 the autopilot keeps
+        writing the same file after a disarm.
+        """
+        times, state = self.series("ARM", "ArmState")
+        last = self.span()[1]
+        spans, start = [], None
+        for when, armed in zip(times, state > 0):
+            if armed and start is None:
+                start = float(when)
+            elif not armed and start is not None:
+                spans.append((start, float(when)))
+                start = None
+        if start is not None:
+            spans.append((start, last))
+        return spans or [self.span()]
+
 
 def load(path):
+    """Read one log. pymavlink stops at the first record of an undeclared type and reports no error, so one damaged
+    byte would hide the rest of the flight. dflog.records skips such bytes: read a damaged log from its good records."""
+    data = Path(path).read_bytes()
+    good = b"".join(data[pos:pos + length] for pos, _kind, length, _name in dflog.records(data))
+    if good and good == data:
+        return read(path)
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "good.BIN"
+        copy.write_bytes(good or HEADER_ONLY)
+        return read(copy)
+
+
+def read(path):
     reader = DFReader.DFReader_binary(str(Path(path)))
     rows = {kind: [] for kind in FIELDS}
     msgs = []
@@ -85,6 +121,7 @@ def load(path):
             rows[kind].append((m.TimeUS / 1e6, *[float(getattr(m, f)) for f in FIELDS[kind]]))
         except (AttributeError, TypeError, ValueError):
             continue  # a field this firmware does not log; the rules treat a missing series as "no evidence"
+    reader.close()
     t, v = {}, {}
     for kind, data in rows.items():
         array = np.array(data, dtype=float).reshape(len(data), 1 + len(FIELDS[kind]))

@@ -32,6 +32,11 @@ and a set of frozen rules each had one pass.
   injection, and an audit detector reading nothing else found every fault
   with no false alarm. No scored system read them, but anyone using the
   binaries could have. v2.0.1 strips both record types and nothing else.
+- **The v2.0.1 binaries still leak it through the logger statistics.** `DSF`
+  counts the records the logger wrote, the stripped `SIM_` parameters
+  included. A detector reading only `DSF` and record lengths found 28 of 28
+  faults with no false alarm. No scored system read `DSF`. The blinder now
+  strips it too, but the re-blinded archive (v2.0.2) is not published yet.
 - **Weak barometer drifts were the hard part.** Every model found every
   fault outside the barometer class. The holdout drifts on the second
   barometer were 0.035 to 0.065 m/s, and across three models and four
@@ -62,8 +67,8 @@ scores and every miss and false report, flight by flight:
   constant guess in half; the numbers are in [docs/RESULTS.md](docs/RESULTS.md).
   That check changes no published score. A later release should spread
   onsets over the whole flight.
-- **The leak fix changes no score.** v2.0.1 removes only the link-counter
-  records, so telemetry packets, predictions and scores are the same as
+- **The leak fixes change no score.** They remove only the `MAV`, `UART` and
+  `DSF` records, so telemetry packets, predictions and scores are the same as
   v2.0.0. The models got telemetry packets without those columns, and the
   rules never read them.
 - **Small numbers.** Four faults per class and 12 clean flights. Per-class
@@ -111,8 +116,12 @@ python3 -m pytest -q tests/test_holdout.py
 
 That test checks each binary against the published digests, renders its
 telemetry packet again and compares it byte for byte, and replays the rules'
-committed predictions. A copy of the v2.0.0 archive also passes: the test
-blinds it again and compares the result with the v2.0.1 digests.
+committed predictions. The digests in Git describe the re-blinded v2.0.2
+files. A copy of the v2.0.0 or v2.0.1 archive passes too: the test blinds it
+again and compares the result with those digests.
+
+Do not give the v2.0.0 or v2.0.1 files to a tool you want to score. Run each
+one through `triage.dflog.blind()` first; that produces the v2.0.2 bytes.
 
 To rerun the rules on the binaries:
 
@@ -130,7 +139,7 @@ manifest/v4.json        the holdout plan: fault, setpoint, onset, wind, mission,
    v
 triage.holdout          fly each run in Copter SITL inside a private network namespace
    v
-triage.dflog            blind the log: strip simulator truth, SIM_ params, MAV and UART
+triage.dflog            blind the log: strip simulator truth, SIM_ params, MAV, UART and DSF
    v
 triage.telemetry_packet 31-column one-second telemetry table, identical for every model
    v

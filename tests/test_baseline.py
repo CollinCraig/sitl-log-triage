@@ -3,6 +3,8 @@
 Each test writes a hand-made hover log with one changed signal and checks the rule that should
 fire, and that no other rule fires.
 """
+import struct
+
 import pytest
 
 from tests import synth
@@ -124,3 +126,75 @@ def test_selfreport_reads_only_the_autopilot_error_records(tmp_path):
     path.write_bytes(synth.flight(alter=alter) + extra.bytes()[header:])
     predictions = schema.validate(selfreport.triage_file(path))["predictions"]
     assert [(p["fault_class"], p["onset_s"], p["end_s"]) for p in predictions] == [("gps_glitch", ONSET, END)]
+
+
+HEADER = len(synth.Writer().bytes())
+
+
+def verdict(tmp_path, data):
+    path = tmp_path / "synthetic.BIN"
+    path.write_bytes(data)
+    return schema.validate(baseline.triage_file(path))["predictions"]
+
+
+def vibrate(name, t, v):
+    if name == "VIBE" and during(t):
+        v[3] = 6.0
+
+
+def without(data, name, start):
+    """The log without the records of one type from `start` on."""
+    out, last = b"", 0
+    for pos, _kind, length, kind in dflog.records(data):
+        if kind == name and struct.unpack_from("<Q", data, pos + 3)[0] / 1e6 >= start:
+            out, last = out + data[last:pos], pos + length
+    return out + data[last:]
+
+
+def test_a_fault_in_a_later_armed_period_is_reported(tmp_path):
+    first = synth.Writer()
+    first.add("ARM", 20.0, 1)
+    first.add("ARM", 21.0, 0)
+    single = synth.flight(alter=vibrate)
+    expected = verdict(tmp_path, single)
+    assert [p["fault_class"] for p in expected] == ["vibration"]
+    assert verdict(tmp_path, first.bytes() + single[HEADER:]) == expected
+    log = logread.load(tmp_path / "synthetic.BIN")
+    assert log.flight_span() == (20.0, 21.0) and log.armed_spans() == [(20.0, 21.0), (40.0, 110.0)]
+
+
+def test_gps_records_that_stop_before_disarm_are_a_loss(tmp_path):
+    predictions = verdict(tmp_path, without(synth.flight(), "GPS", ONSET))
+    assert [p["fault_class"] for p in predictions] == ["gps_loss"]
+    assert predictions[0]["onset_s"] == pytest.approx(ONSET, abs=0.3) and predictions[0]["end_s"] == 110.0
+
+
+def test_one_nan_sample_does_not_hide_a_fault(tmp_path):
+    def drift(name, t, v):
+        if name == "BARO" and t >= ONSET:
+            v[1] += min(8.0, 0.5 * (t - ONSET))
+        if name == "BARO" and abs(t - 45.0) < 0.01:
+            v[1] = float("nan")
+
+    def one_axis(name, t, v):
+        vibrate(name, t, v)
+        if name == "VIBE" and during(t):
+            v[2] = float("nan")
+    assert [p["fault_class"] for p in verdict(tmp_path, synth.flight(alter=drift))] == ["baro"]
+    assert [p["fault_class"] for p in verdict(tmp_path, synth.flight(alter=one_axis))] == ["vibration"]
+
+
+def test_one_damaged_byte_does_not_hide_the_rest_of_the_flight(tmp_path):
+    data = bytearray(synth.flight(alter=vibrate))
+    expected = verdict(tmp_path, bytes(data))
+    assert [p["fault_class"] for p in expected] == ["vibration"]
+    at = next(pos for pos, _k, _l, name in dflog.records(bytes(data))
+              if name == "ATT" and struct.unpack_from("<Q", data, pos + 3)[0] >= 45e6)
+    data[at + 2] ^= 0x80  # one bit: a record type that the log does not declare
+    assert verdict(tmp_path, bytes(data)) == expected
+
+
+@pytest.mark.parametrize("data", [b"", b"\0" * 4096, synth.Writer().bytes()])
+def test_a_log_without_sensor_records_is_refused(tmp_path, data):
+    with pytest.raises(ValueError, match="no sensor record"):
+        verdict(tmp_path, data)

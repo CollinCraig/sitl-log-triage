@@ -111,7 +111,7 @@ These flights used one simulator build, one mission family and at most one tempo
 
 ## Reproduction
 
-The text packets, labels, SHA-256 inventory and predictions are in `published/v4/holdout/`. The 40 blinded binaries are [v2.0.1 release assets](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1). The v2.0.0 binaries also kept the MAV and UART link counters, which no scored system read; `execution.json` records the change. The prediction records contain per-log latency, model IDs, CLI versions and input digests. The original release audit is in `results/v1-overlap.md`. From the repository root:
+The text packets, labels, SHA-256 inventory and predictions are in `published/v4/holdout/`. The 40 blinded binaries are [v2.0.1 release assets](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1). The v2.0.0 binaries also kept the MAV and UART link counters, and both versions keep the DSF logger statistics. No scored system read them; `execution.json` records the changes. The inventory lists the files with all three removed, which blinding either version again reproduces. The prediction records contain per-log latency, model IDs, CLI versions and input digests. The original release audit is in `results/v1-overlap.md`. From the repository root:
 
 ```sh
 python3 -m triage.scorecard

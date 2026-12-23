@@ -9,7 +9,8 @@ named constant below. The thresholds were chosen with the 12 pilot logs and thei
 
 Rules, all applied while the vehicle is armed:
 
-  gps_loss     GPS fix status below 3D for GPS_LOSS_MIN_S, or no GPS record for GPS_GAP_S.
+  gps_loss     GPS fix status below 3D for GPS_LOSS_MIN_S, or no GPS record for GPS_GAP_S,
+               also between arming and the first record and between the last record and disarming.
   gps_glitch   The GPS position moves between two fixes by GPS_JUMP_M more than its own
                reported speed allows.
   baro         (drift) Barometer altitude minus GPS altitude leaves its take-off value by
@@ -22,7 +23,8 @@ Rules, all applied while the vehicle is armed:
   rc_loss      The autopilot logs a radio failsafe (ERR subsystem 5, code 1).
 
 "Take-off value" means the median over REFERENCE_S seconds that start REFERENCE_DELAY_S after
-arming. The rules assume the sensors are healthy then.
+arming. The rules assume the sensors are healthy then. Every armed period of the log is checked.
+A log without any record that the rules read is refused: it is not evidence of a clean flight.
 """
 import argparse
 import json
@@ -89,6 +91,7 @@ def window(times, values, start, end):
 
 def reference(times, values, arm):
     _, ref = window(times, values, arm + REFERENCE_DELAY_S, arm + REFERENCE_DELAY_S + REFERENCE_S)
+    ref = ref[np.isfinite(ref)]  # one NaN sample would make every comparison with the reference false
     return float(np.median(ref)) if len(ref) else None
 
 
@@ -98,17 +101,19 @@ def running_median(times, values, span_s):
     step = float(np.median(np.diff(times)))
     half = max(1, int(round(span_s / max(step, 1e-3) / 2)))
     padded = np.pad(values, half, mode="edge")
-    return np.array([np.median(padded[i:i + 2 * half + 1]) for i in range(len(values))])
+    windows = [padded[i:i + 2 * half + 1] for i in range(len(values))]
+    return np.array([np.median(w[np.isfinite(w)]) if np.isfinite(w).any() else np.nan for w in windows])
 
 
 def rule_gps_loss(log, arm, end):
     t, status = window(*log.series("GPS", "Status", I=0), arm, end)
     found = [(a, b, f"GPS fix status below 3D from {a:.1f} s to {b:.1f} s")
              for a, b in intervals(t, status < GPS_FIX_3D, GPS_LOSS_MIN_S)]
-    if len(t) > 1:
-        gaps = np.diff(t)
+    if len(t):
+        edges = np.concatenate([[arm], t, [end]])
+        gaps = np.diff(edges)
         for i in np.nonzero(gaps > GPS_GAP_S)[0]:
-            found.append((float(t[i]), float(t[i + 1]), f"no GPS record for {gaps[i]:.1f} s"))
+            found.append((float(edges[i]), float(edges[i + 1]), f"no GPS record for {gaps[i]:.1f} s"))
     elif end - arm > GPS_GAP_S:
         found.append((arm, end, "no GPS record while armed"))
     return found
@@ -206,7 +211,7 @@ def rule_vibration(log, arm, end):
     _, z = window(*log.series("VIBE", "VibeZ", IMU=0), start, stop)
     if len(t) < 3:
         return []
-    worst = np.maximum(np.maximum(x, y), z)
+    worst = np.fmax(np.fmax(x, y), z)  # fmax: a NaN axis must not hide the other two
     return [(a, b, f"vibration up to {float(np.max(window(t, worst, a, b)[1])):.1f} m/s/s from {a:.1f} s to {b:.1f} s")
             for a, b in intervals(t, worst > VIBE_MS2, VIBE_MIN_S)]
 
@@ -243,8 +248,15 @@ def rule_rc_loss(log, arm, end):
 
 
 def triage(log):
-    """Return the list of predictions for one loaded log."""
-    arm, end = log.flight_span()
+    """Return the list of predictions for one loaded log, over all its armed periods."""
+    if not any(log.has(kind) for kind in ("GPS", "BARO", "MAG", "XKF4", "VIBE", "BAT", "ERR")):
+        raise ValueError("no sensor record in the log: cannot tell a clean flight from a damaged file")
+    predictions = [p for arm, end in log.armed_spans() for p in triage_period(log, arm, end)]
+    return sorted(predictions, key=lambda p: p["onset_s"])
+
+
+def triage_period(log, arm, end):
+    """Return the predictions for one armed period."""
     gps_loss = rule_gps_loss(log, arm, end)
     results = {
         "gps_loss": gps_loss,
@@ -260,7 +272,7 @@ def triage(log):
         for onset, stop, evidence in found:
             predictions.append({"fault_class": fault_class, "onset_s": round(onset, 2),
                                 "end_s": None if stop is None else round(stop, 2), "evidence": evidence})
-    return sorted(predictions, key=lambda p: p["onset_s"])
+    return predictions
 
 
 def triage_file(path):

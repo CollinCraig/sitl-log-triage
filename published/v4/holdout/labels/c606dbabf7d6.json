@@ -235,13 +235,13 @@
    "parm": 357,
    "truth": 60081,
    "truth_format": 6,
-   "link": 435,
-   "link_format": 4,
+   "link": 580,
+   "link_format": 6,
    "file_config": 8,
    "sim_msg": 1
   },
   "raw_bytes": 10448896,
-  "blind_bytes": 6888060,
-  "blinder_sha256": "775f19f79adccbbdba7826b919425f35da6311299a2a16f4e8a76c2dc365c27c"
+  "blind_bytes": 6883142,
+  "blinder_sha256": "a7fdcdf431616081f5d5e5367dc1cb7c0ee5034bcba0d6dda1d434248a5a2c79"
  }
 }

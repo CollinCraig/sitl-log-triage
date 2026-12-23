@@ -5,7 +5,8 @@
   "queue_log_sha256": "ed261d285eaf86b57d5413ff7cf0b10bfb7b834ecbd8c714b85ae45ff9451978",
   "receipt_notes": {
     "binary": "Prediction bin_sha256 identifies the binary used during scoring (inventory evaluated_bin_sha256). The release asset uses inventory bin_sha256. Redaction preserved all packet bytes and all rules predictions. The evaluated_bin_sha256 values were copied from the inventory recorded before release redaction.",
-    "blinding_v2_0_1": "The v2.0.0 blinded binaries kept the MAV and UART records. They count every MAVLink packet and byte the autopilot received, including the fault injector's PARAM_SET packets, so they show when a fault started and ended, and how many parameters it set, without any sensor data (audit SLT-1, 2026-12-15: a detector that read only these counters found 28 of 28 holdout faults with no false alarm and every onset inside the scoring window). No scored system read them: the release 2 models received only the packets, which have no MAV or UART column, and the rules baseline does not read them. triage/dflog.py now removes both record types with their FMT and FMTU records and nothing else. Blinding the raw logs and re-blinding the v2.0.0 binaries give the same bytes for all 40 logs. Packets, predictions and scores are unchanged. The labels' blinding fields and the inventory bin_sha256 and bytes describe the v2.0.1 asset, evaluated_bin_sha256 still identifies the bytes that were scored, and v2_0_0_bin_sha256 lists the superseded v2.0.0 asset.",
+    "blinding_v2_0_1": "The v2.0.0 blinded binaries kept the MAV and UART records. They count every MAVLink packet and byte the autopilot received, including the fault injector's PARAM_SET packets, so they show when a fault started and ended, and how many parameters it set, without any sensor data (audit SLT-1, 2026-12-15: a detector that read only these counters found 28 of 28 holdout faults with no false alarm and every onset inside the scoring window). No scored system read them: the release 2 models received only the packets, which have no MAV or UART column, and the rules baseline does not read them. triage/dflog.py now removes both record types with their FMT and FMTU records and nothing else. Blinding the raw logs and re-blinding the v2.0.0 binaries give the same bytes for all 40 logs. Packets, predictions and scores are unchanged. In v2.0.1 the labels' blinding fields and the inventory bin_sha256 and bytes described the v2.0.1 asset (now v2.0.2, see blinding_v2_0_2). evaluated_bin_sha256 still identifies the bytes that were scored, and v2_0_0_bin_sha256 lists the superseded v2.0.0 asset.",
+    "blinding_v2_0_2": "The v2.0.1 blinded binaries kept the DSF logger statistics. They count the blocks and bytes written to the log, the removed SIM_ PARM records included, so written minus remaining records shows when a fault started and ended (red team LT-1). blind() now drops DSF too. Blinding a v2.0.0 or a v2.0.1 binary again gives the current file. Packets, rules predictions and scores are unchanged. No release 2 system read DSF: packets have no DSF column and the rules do not read it. The release 1 transcripts were not scanned for DSF. The labels' blinding fields and the inventory bin_sha256 and bytes describe the re-blinded v2.0.2 files, not yet published, and v2_0_1_bin_sha256 lists the v2.0.1 asset.",
     "gemini": "The original runner wrote effort=medium on every receipt. Gemini received no effort flag. Its selected model ID was gemini-4-neon-medium.",
     "generator": "Each label records the source digests used to fly the simulator. Release packaging subsequently tightened the overlap validator, blinder and seal. The blinding.blinder_sha256 field identifies the code used for the published binary. Since v2.0.1 that blinder also removes the MAV and UART link counters.",
     "original_protocol_sha256": {
@@ -17,10 +18,12 @@
     },
     "protocol_changes_after_v2_0_0": {
       "triage/__init__.py": "Was empty. Now sets NoDefaultCurrentDirectoryInExePath so that Windows never starts a program from the working directory (audit SLT-2). Changes no input, prediction or score.",
-      "triage/dflog.py": "blind() also removes the MAV and UART link-counter records (audit SLT-1, see blinding_v2_0_1). Changes the v2.0.1 binaries only. Packets, predictions and scores are unchanged.",
+      "triage/baseline.py": "Checks every armed period, GPS silence up to disarm, ignores single NaN samples and refuses a log without sensor records (red team LT-2 to LT-5). All 40 published rules predictions are unchanged.",
+      "triage/dflog.py": "blind() also removes the MAV and UART link-counter records (audit SLT-1, see blinding_v2_0_1). It later also removes the DSF logger statistics (red team LT-1, see blinding_v2_0_2). Changes the released binaries only. Packets, predictions and scores are unchanged.",
+      "triage/logread.py": "Adds Log.armed_spans(), all armed periods of a log (red team LT-2). load() reads a damaged log from its well-formed records, because pymavlink stops at the first undeclared record type (LT-6). An undamaged log is read as before.",
       "triage/model_eval.py": "Finds the CLIs only in fully qualified PATH entries, under a fully qualified %APPDATA% or at a fully qualified TRIAGE_GEMINI_CLI, and refuses when APPDATA is unset or not fully qualified (audit SLT-2). On Windows fully qualified means a drive letter with a root or a UNC share, so \\x, /x and C:x are refused on every Python version. Any PATH entry, APPDATA folder or program that resolves to the working directory or a folder under it, through a link, a case variant, a .. component or a second name such as \\\\localhost\\c$, is skipped or refused (blind review of the SLT-2 fix). A \\\\?\\ prefix counts as fully qualified only before a drive with a root or before UNC\\server\\share, so incomplete device names such as \\\\?\\UNC are refused. Each CLI must be an existing regular file, checked when it is found and again at launch, where it is passed to subprocess as the program to start; on Windows its name must end in .exe, .com, .bat or .cmd, because CreateProcess appends .exe to a name without one and a missing C:\\dir\\tool would start C:\\dir\\tool.exe (blind review of 4cbe738). A transcript replay no longer looks for a CLI. Prompt, model ids, CLI flags and answer checks are unchanged.",
       "triage/schema.py": "Commit 0a11030 (after v2.0.0) made the validator also reject integers beyond the float range, negative onset_s and wall_s, end_s before onset_s and confidence outside 0 to 1. Every committed prediction still validates and the scorecard regenerates byte for byte. The file was outside this hash list until the audit SLT-3 fix.",
-      "triage/scorecard.py": "The reproduction paragraph links the v2.0.1 binary asset instead of v2.0.0 and says why. No number changes."
+      "triage/scorecard.py": "The reproduction paragraph links the v2.0.1 binary asset instead of v2.0.0, names the record types each version kept and says which files the inventory lists. No number changes."
     },
     "release_v2_0_0_protocol_sha256": {
       "manifest/v1.json": "dc9159a99b829f0e9a986671ce54b34a25dfa7d31313995bd09345c93544504a",
@@ -90,6 +93,48 @@
       "f2c8427b43ad": "e24a2936e7c2b1f5f1325b3b5cee0374281f11911a7330c6f4e5b3a32727b055",
       "f3e45f1a0a9a": "4e520cec8b6c590d185f888b8848be6ca79d4b19ad3eb2956d1745f72139b41f",
       "f968c99569ae": "0ec2adcd84156721ab3f01f8d528794ef29dfda3aff5ec785c2fcf4c9ffee430"
+    },
+    "v2_0_1_bin_sha256": {
+      "04f6c0710ffd": "baa02de0deaeb6bb33771252c5185123a7b21ad2bb67f378469a032b3bad2f2f",
+      "0d6a6b4a539a": "b91212d3ffd1d8354dfaccffb5305f0fceb79de636f56d993e4b87f1e0e7d8ef",
+      "1376bc11d1d1": "fc0752131dbc7db07f99c4b0a6911963f98282dbd6d42c295032b4f6be91f086",
+      "16e9349910c7": "3c837a7abd8b4df91738944374a828932411ceca362291aac5b250a52103528a",
+      "2f1a0ed9ccf6": "ea124376960d3bfb5e114e7098429b185bea51777c8a916b98cec3fc3950c6e8",
+      "367db5f8dbad": "c31d8135ca4a0cd1cdc0bb44bc8ced2a87c083c3912dcc1d36e255534653a778",
+      "3833bbaec866": "4829d2fe7deee38fd143b72160e12b94e0a6910f970e65e8fa290ebd273ff6a9",
+      "3bc33295d690": "f75018ef2803e1ab17396f13a467dd3eb086b2c0c8e61be58d40714f9f9ea385",
+      "429759a5f883": "6373677998a2c43e4b12c4c0a49bfdb691cc36daa22da37aaca0342b43c836b5",
+      "49839c412e38": "428de812f79e1fe627c1cccd266a17edeb369f3cbf40491c85c5cba0d562f8e1",
+      "4a82d2883c5e": "321f20c0bf94df2eff159061495a9bf97ba20d7b2aa94f0fa87c84afdb2bb53c",
+      "4e030b8fd8ff": "90af13098b4561a850a48645ff103017eaefc7dca77819c702017ac35b5e6e33",
+      "4f0f8b3a305c": "623cdccd85a01d29b3fb25290261b107355d4824ce0936d259d525a9be7207f7",
+      "511040b34c1c": "b695c7b0928c364042d8733a733faf08fa4569fb5c956b1994d527e17f7b6d22",
+      "5cbd0289a716": "09a33b31a2e5ae7b29498a1895ce77b8ecbac2b6428f194e73d450afd7440c46",
+      "63c357c1e00f": "3e4c103d910e1b44e47cce888b1bc4b485f4f56439104b7cafb6c4b784a6ce7e",
+      "6cdf670bbeaa": "24cafa2c2915485fce6962788e8752d8bb1f85ada8677aa9a391390ed4d741e8",
+      "71dffe13a1e8": "4a779488a80b5fa108ed27a98a62ead35aa750d62e44aa49e07a5e6d113e2132",
+      "7f48914da1e8": "58ec23f5c00adf6a49ef660bf21ca619bfa34322bbb6428a95a2d5eb6205ba7a",
+      "829d826be6cb": "19eac6790bfee601797faa1281c39ae841006bfeab908bb524904d9d0375b57c",
+      "8608faff2907": "dbbb8648584c1310ef7f3e837e20a3f0473c11c946bd080604c344e81f02e26f",
+      "8b30105c34e6": "ff2a3c28e53d8e448995d8147d0f2f5725c4ce3f0f325bfd766fd25f0f8f4901",
+      "8d49a192c80d": "14e8bcb47c6915166ccebbb28bd1c337c32432acd6645967be47dccf58674d1c",
+      "8e1bb9ab2b3b": "89bc7c85212ee54327622f4017bca8b7a5712a982234fd03227ee32423d72a77",
+      "9afc94b30d02": "a0b0cb26777c673cf668bb606cd557b1ee7b28b06d9e0adcc34aa40a367e367d",
+      "9ba5dcf6d619": "752c7c493e94cb714f5039c1716da9f51a23515769b5705d5f939d4ab38f8707",
+      "9edd09280f55": "0b0ed639b96df51003cea20d95790cdc8567568e04043167054aee269cef9c07",
+      "a5573b0e3518": "dabbd78f5704b7440d2276d052884f3a057d1b3b9554a70d81fbfab7bfe8bf14",
+      "acc8a6eabdea": "c5fe3be99cc4a0fdcbfec6c151140e6291d5dc4d281127814fdbd693fa0b6977",
+      "ad5d617ecea5": "773853eab0dc5c6e2b79097ec26a1ec9664ca62f6068d0438a4d41153640323b",
+      "b9398c83b9a9": "73cda63ef27342b3c2ed52780d7a6b832e561269a094df226da353052b7dcf63",
+      "bb62c4434829": "bf6860941b873181a587d2bd0fda95d7f51b90fc9295114e3e7de832d7441e67",
+      "c1a63df8bba1": "a5b05a6b7c3bbddeb1a1737df155007eec059f66809650351345e1b31904e812",
+      "c606dbabf7d6": "86e07584a7155a132d8eb129923a2f5c44d4fe8b4955594f497fffe6ff68e72c",
+      "d9dcd1a7aeb0": "12925c7d3328adcc60be9476d79ced18eaee73da781f828e7694b9957aab1f76",
+      "e3df2ecb3579": "8c329232a8a2823beade2f2352b13001b82496d9270c8bafd92acebd3fd6f35f",
+      "f1c0d00a7d21": "8e2cacf7671b40294063b57383e79b1020fa62a8ec7567c295dc5279928d2d0f",
+      "f2c8427b43ad": "dea466ab3509490d82b4bff088e0b3152c51f7ff0fbad1023bafc98ff070d0b1",
+      "f3e45f1a0a9a": "d5eddbc2f0c2d24f20d06d80f8d60030f9dd91b1092d81129c282fc252dfe527",
+      "f968c99569ae": "7a60117141d9b5f6b3e9aa1706994b297f22b4596df5f8922d76b9f29bb8a7e8"
     }
   },
   "systems": {

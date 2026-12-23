@@ -130,23 +130,25 @@ def test_local_binary_archive(tmp_path):
     if not locations:
         pytest.skip("optional binary asset is absent")
     inventory = json.loads((SPLIT / "inventory.json").read_bytes())
-    superseded = json.loads((SPLIT / "execution.json").read_bytes())["receipt_notes"]["v2_0_0_bin_sha256"]
-    assert set(superseded) == set(inventory)
+    notes = json.loads((SPLIT / "execution.json").read_bytes())["receipt_notes"]
+    superseded = {tag: notes[f"{tag}_bin_sha256"] for tag in ("v2_0_0", "v2_0_1")}
+    assert all(set(digests) == set(inventory) for digests in superseded.values())
     predictions = schema.read_predictions(SPLIT / "predictions/baseline.jsonl")
     for directory in locations:
         assert {p.name for p in directory.iterdir()} == {f"{i}.BIN" for i in inventory}
         for i, row in inventory.items():
             path = directory / f"{i}.BIN"
             data = path.read_bytes()
-            if hashlib.sha256(data).hexdigest() == superseded[i]:
-                # A v2.0.0 copy still holds the MAV and UART link counters. It is no longer valid model input,
-                # and blinding it again must remove those records only and give exactly the v2.0.1 file.
+            if hashlib.sha256(data).hexdigest() in {digests[i] for digests in superseded.values()}:
+                # A v2.0.0 copy still holds the MAV and UART link counters and the DSF logger statistics, a v2.0.1
+                # copy still holds DSF. Neither is valid model input any more, and blinding it again must remove
+                # those records only and give exactly the current file.
                 with pytest.raises(ValueError, match="simulator truth"):
                     check_blind(path)
                 names = [name for *_, name in dflog.records(data)]
                 data, dropped = dflog.blind(data)
                 assert {k for k, n in dropped.items() if n} == {"link", "link_format"}
-                assert dropped["link"] == names.count("MAV") + names.count("UART") > 0
+                assert dropped["link"] == sum(names.count(kind) for kind in dflog.LINK_TYPES) > 0
                 path = tmp_path / f"{i}.BIN"
                 path.write_bytes(data)
             assert check_blind(path) == row["bin_sha256"] and len(data) == row["bytes"]
