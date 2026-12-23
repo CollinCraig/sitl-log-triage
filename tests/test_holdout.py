@@ -116,7 +116,7 @@ def test_every_scored_input_and_flight():
 
 def test_scorecard_is_current_and_sessions_reconcile():
     from triage.scorecard import report as scorecard
-    assert scorecard() == (ROOT / "results/v2-scorecard.md").read_text()
+    assert scorecard() == (ROOT / "results/v2-scorecard.md").read_text(encoding="utf-8")
     execution = json.loads((SPLIT / "execution.json").read_bytes())
     ids = set(json.loads((SPLIT / "inventory.json").read_bytes()))
     for vendor in MODELS:
