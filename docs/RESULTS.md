@@ -2,7 +2,7 @@
 
 The scores for both releases, kept out of the README so it can lead with what
 the benchmark found instead of a leaderboard. Read the caveats in the
-[README](../README.md#read-this-before-quoting-the-numbers) and
+[README](../README.md#reading-the-numbers) and
 [docs/REFERENCE.md](REFERENCE.md#caveats) before quoting any of these.
 
 Each model had one pass. The numbers say nothing about run-to-run spread, and

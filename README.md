@@ -36,7 +36,15 @@ and a set of frozen rules each had one pass.
   counts the records the logger wrote, the stripped `SIM_` parameters
   included. A detector reading only `DSF` and record lengths found 28 of 28
   faults with no false alarm. No scored system read `DSF`. The blinder now
-  strips it too, but the re-blinded archive (v2.0.2) is not published yet.
+  strips it too, and the last few bytes of a log that ends inside a record:
+  12 of the 40 logs ended inside a `SIM2` simulator truth record. The
+  re-blinded archive (v2.0.2) is not published yet.
+- **Arm time still tells clean flights from faulted ones.** The flight
+  driver read extra parameters before arming when a fault was planned, so no
+  clean flight arms within 0.57 s of a faulted one. The number is in the logs
+  and in the `ARM` line of every packet. Blinding cannot remove it without
+  changing the scored inputs. The driver now arms on a fixed schedule for
+  the next release.
 - **Weak barometer drifts were the hard part.** Every model found every
   fault outside the barometer class. The holdout drifts on the second
   barometer were 0.035 to 0.065 m/s, and across three models and four
@@ -67,10 +75,15 @@ scores and every miss and false report, flight by flight:
   constant guess in half; the numbers are in [docs/RESULTS.md](docs/RESULTS.md).
   That check changes no published score. A later release should spread
   onsets over the whole flight.
+- **Do not compare flights with each other.** One log's arm time says nothing
+  by itself, but a tool that has seen labelled logs from this driver can use
+  it to spot the clean flights. Each model session saw one packet and no
+  other flight. The details are in
+  [docs/REFERENCE.md](docs/REFERENCE.md#arm-time-separates-clean-and-faulted-flights).
 - **The leak fixes change no score.** They remove only the `MAV`, `UART` and
-  `DSF` records, so telemetry packets, predictions and scores are the same as
-  v2.0.0. The models got telemetry packets without those columns, and the
-  rules never read them.
+  `DSF` records and cut-off tails, so telemetry packets, predictions and
+  scores are the same as v2.0.0. The models got telemetry packets without
+  those columns, and the rules never read them.
 - **Small numbers.** Four faults per class and 12 clean flights. Per-class
   figures are a rough guide.
 - **No preregistration.** Release 2 was designed, flown and scored in one

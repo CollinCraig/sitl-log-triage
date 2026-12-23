@@ -10,6 +10,7 @@ unchanged, except for link paths and two words that named the README itself.
   - [What the comparison measures](#what-the-comparison-measures)
   - [Blinding fix in v2.0.1](#blinding-fix-in-v201)
   - [Second blinding fix, v2.0.2](#second-blinding-fix-v202)
+  - [Arm time separates clean and faulted flights](#arm-time-separates-clean-and-faulted-flights)
   - [Onset timing on the holdout](#onset-timing-on-the-holdout)
   - [Reproduce release 2](#reproduce-release-2)
 - [Release 1: original comparison](#release-1-original-comparison)
@@ -89,9 +90,23 @@ The v2.0.1 binaries still leak the fault times. ArduPilot logs its own logger st
 
 No release 2 system read `DSF`: the packets have no such column and the rules do not read it. The release 1 agent could load every record type. Its transcripts have not been scanned for `DSF`.
 
-The blinder now removes `DSF` as well. The same detector finds 0 of 28 faults on the re-blinded files, because its input is gone. Blinding the v2.0.0 and the v2.0.1 binaries again gives identical bytes for all 40 logs. Packets, rules predictions and scores are unchanged. The inventory and the labels list the v2.0.2 digests, and `execution.json` keeps those of v2.0.0 and v2.0.1.
+The blinder now removes `DSF` as well. The same detector finds 0 of 28 faults on the re-blinded files, because its input is gone.
+
+The blinder also used to copy bytes that are not a whole record. A raw log usually ends inside a record, and 12 of the 40 holdout logs ended inside a `SIM2` simulator truth record: at most 50 bytes, written after landing, with no fault time in them. The blinder now keeps only whole records of declared types. That removes the last 1 to 50 bytes of 39 logs, 862 bytes in all.
+
+Blinding the v2.0.0 and the v2.0.1 binaries again gives identical bytes for all 40 logs. Packets, rules predictions and scores are unchanged. The inventory and the labels list the v2.0.2 digests, and `execution.json` keeps those of v2.0.0 and v2.0.1.
 
 **The v2.0.2 archive is not published yet.** Until it is, download v2.0.1 and run each file through `triage.dflog.blind()` before you give it to a tool.
+
+### Arm time separates clean and faulted flights
+
+Every version of the binaries still shows which flights have a fault, and so does the `ARM` line of every packet. Before arming, the flight driver read back the parameters it was about to change. A clean flight had none to read, so its first arming attempt came at a different moment. Attempts repeat about every 3 s until the autopilot accepts one, so arm times fall on two grids: 43.3, 46.3 and 49.4 s for faulted flights, 44.2, 47.3, 50.3 and 56.5 s for clean ones. The four vibration flights read four parameters and arm 0.3 s after the other faulted flights. No clean arm time is within 0.57 s of a faulted one. In the binaries the log itself also starts at 5.45 to 5.50 s in clean flights and 4.45 to 4.50 s in faulted ones. The release 1 flights have the same split: no clean flight arms within 0.27 s of a faulted flight of the same split.
+
+This shows whether a flight has a fault, and for vibration which one. It does not show when the fault starts. Using it takes labelled flights from this driver to compare with. The release 2 models had one packet for each session and no other flight, the rules do not use the absolute arm time, and none of the 73 evidence texts in the model predictions mentions arming. The scores stand as a record of those runs. A tool that is tuned on labelled logs from this driver must not see absolute times.
+
+Blinding does not fix this. Removing it would mean shifting every time in the logs, the packets and the labels, and those are the scored inputs. The driver now makes its first arming attempt at a fixed boot time in every flight (`ARM_FROM_S` in `triage/sitl.py`). In six check flights with the fixed driver, two missions flown with and without their fault, the arm times were 45.631 s five times and 45.606 s once, a faulted flight. New flights need the new driver.
+
+The clock leaks the run order as well. The logs keep the GPS time, and sorting the 40 files by it gives exactly the order of `manifest/v4.json`, which lists the planned fault of each run. Give a tool one log at a time and never the manifest.
 
 ### Onset timing on the holdout
 
@@ -111,7 +126,7 @@ python3 -m triage.onset_diagnostic
 python3 -m pytest -q tests
 ```
 
-`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Seven files changed after v2.0.0: the prediction validator, the blinder, the rules, the log reader, the model runner, the package start-up file and the scorecard's asset paragraph. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
+`results/v2-protocol.sha256` covers the code that blinds, renders, runs, seals and scores, every `triage` module that code imports, and the manifests it reads. Nine files changed after v2.0.0: the prediction validator, the blinder, the rules, the log reader, the model runner, the flight driver, the scorer's failure report and split check, the package start-up file and the scorecard's asset paragraph. `published/v4/holdout/execution.json` lists each one with its v2.0.0 digest and the reason, and a test fails if a hashed file changes without such a note.
 
 For binary replay, download both assets into the repository root, then run:
 
@@ -305,7 +320,7 @@ These come from the independent audit and from the limits recorded during the wo
 | `published/v3/dev`, `published/v3/test` | For each split: `labels/` (ground truth, one file for each log) and `predictions/` (one JSON Lines file for each of the four tools, one line for each log). |
 | `results/` | The score tables as written at each stage. |
 | `scripts/` | Shell entry points for generation and scoring, and the private network namespace wrapper. |
-| `tests/` | 242 tests covering synthetic fixtures, archived scores, blinding (link counters and logger statistics included), holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup and launch. One binary replay test requires a binary archive (a v2.0.0 or v2.0.1 copy is blinded again and checked against the v2.0.2 digests). Three program-lookup tests run only on Windows. |
+| `tests/` | 283 tests covering synthetic fixtures, archived scores, blinding (link counters, logger statistics and damaged logs included), the flight driver's arming schedule, the agent freeze record, the CI steps, holdout packets, protocol hash coverage, the prediction validator, the onset diagnostic and program lookup and launch. One binary replay test requires a binary archive (a v2.0.0 or v2.0.1 copy is blinded again and checked against the v2.0.2 digests). Three program-lookup tests run only on Windows. |
 
 ### Release 1 material held back
 
@@ -356,7 +371,7 @@ The sandbox, layer by layer:
 |---|---|
 | A copy outside the repository | `agent/sandbox.py` copies the blinded logs of one split to a new directory outside the repository, with the tool code and a file of SHA-256 hashes, and checks that nothing else is there. |
 | No built-in tools | The command line tool runs with `--tools ""`, `--strict-mcp-config`, `--setting-sources ""`, `--disable-slash-commands` and permission mode `dontAsk`. |
-| A jail for the one tool | The Python tool runs in WSL inside bubblewrap (`agent/jail.sh`). The jail holds the system `/usr` (read-only), the tool code and one blinded log. It has no Windows drive mount, no repository, no labels, no home directory, and its own empty network namespace. |
+| A jail for the one tool | The Python tool runs in WSL inside bubblewrap (`agent/jail.sh`). The jail holds the system `/usr` (read-only), the tool code and one blinded log. It has no Windows drive mount, no repository, no labels, no home directory, and its own empty network namespace. Two limits: a network namespace does not cover `AF_VSOCK`, so a process in the jail can still connect to the Windows host's WSL service ports, and the probe does not test that. The read-only `/usr` also shows the WSL copy of the Windows driver store. Neither holds labels. |
 | An empty working directory | Each session starts in a new empty directory, so no project instruction file or memory loads. |
 | A probe before every run | `agent/jail_probe.py` runs inside the jail first. It tries paths that hold the truth, lists every file it can see, tries to write to the log, and tries network connections. The run aborts if anything is reachable. |
 | Scoring outside | Only `triage.evaluate` reads labels. It runs after the agent has finished. |
@@ -366,7 +381,8 @@ simulator-truth records and every `SIM_` parameter record from a log. The releas
 `UART` link counters, which carry the injection times. No retained session read them (see
 [Blinding fix in v2.0.1](#blinding-fix-in-v201)). They also kept the `DSF` logger statistics, and the transcripts have not
 been scanned for those (see [Second blinding fix, v2.0.2](#second-blinding-fix-v202)). The blinder now removes all three. Blinded logs are named by a random 12-hex id
-with no link to the run, the seed or the fault.
+that says nothing about the run, the seed or the fault. The times inside a log do: see
+[Arm time separates clean and faulted flights](#arm-time-separates-clean-and-faulted-flights).
 
 ## How to reproduce
 
