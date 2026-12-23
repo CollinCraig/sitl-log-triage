@@ -237,11 +237,12 @@
    "truth_format": 6,
    "link": 608,
    "link_format": 6,
+   "unparsed": 1,
    "file_config": 8,
    "sim_msg": 1
   },
   "raw_bytes": 10948608,
-  "blind_bytes": 7211693,
-  "blinder_sha256": "a7fdcdf431616081f5d5e5367dc1cb7c0ee5034bcba0d6dda1d434248a5a2c79"
+  "blind_bytes": 7211681,
+  "blinder_sha256": "33d77c3e8009e3c84021a42d9e3f55fa8a037835f5d06a0d9e91ca92944a977c"
  }
 }

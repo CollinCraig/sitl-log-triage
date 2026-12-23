@@ -141,18 +141,19 @@ def test_local_binary_archive(tmp_path):
             data = path.read_bytes()
             if hashlib.sha256(data).hexdigest() in {digests[i] for digests in superseded.values()}:
                 # A v2.0.0 copy still holds the MAV and UART link counters and the DSF logger statistics, a v2.0.1
-                # copy still holds DSF. Neither is valid model input any more, and blinding it again must remove
-                # those records only and give exactly the current file.
+                # copy still holds DSF, and most end inside a record. Neither is valid model input any more, and
+                # blinding it again must remove only those and give exactly the current file.
                 with pytest.raises(ValueError, match="simulator truth"):
                     check_blind(path)
                 names = [name for *_, name in dflog.records(data)]
                 data, dropped = dflog.blind(data)
-                assert {k for k, n in dropped.items() if n} == {"link", "link_format"}
+                assert {k for k, n in dropped.items() if n} - {"unparsed"} == {"link", "link_format"}
                 assert dropped["link"] == sum(names.count(kind) for kind in dflog.LINK_TYPES) > 0
                 path = tmp_path / f"{i}.BIN"
                 path.write_bytes(data)
             assert check_blind(path) == row["bin_sha256"] and len(data) == row["bytes"]
             assert not any(marker in data for marker in (b"FILE", b"storage.bin", b"SIM Hit ground"))
+            assert sum(length for _p, _k, length, _n in dflog.records(data)) == len(data)  # no byte is unexplained
             declared = {data[p + 5:p + 9].split(b"\0")[0].decode() for p, kind, _l, _n in dflog.records(data)
                         if kind == dflog.FMT_TYPE}
             assert not declared & (dflog.LINK_TYPES | {"FILE"}) and not any(dflog.is_truth_type(n) for n in declared)

@@ -68,15 +68,19 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
     Drops (1) every PARM record whose name starts with `parm_prefix`: these record the fault
     injection itself; (2) every record of a simulator-truth type, with the FMT and FMTU records
     that declare it; (3) embedded files and simulator ground-contact messages; (4) every record of a
-    link-counter type (LINK_TYPES), with the FMT and FMTU records that declare it. Everything else,
-    including unparseable bytes between records, is copied unchanged.
+    link-counter type (LINK_TYPES), with the FMT and FMTU records that declare it; (5) every run of bytes
+    that is not a whole record of a declared type ("unparsed"), because nothing can show that it holds no
+    truth: a raw log usually ends inside a record, and that record can be a SIM2. Every other record is
+    copied unchanged.
     """
     out = bytearray()
     last = 0
-    dropped = {"parm": 0, "truth": 0, "truth_format": 0, "link": 0, "link_format": 0}
+    dropped = {"parm": 0, "truth": 0, "truth_format": 0, "link": 0, "link_format": 0, "unparsed": 0}
     truth_ids = set()
     link_ids = set()
     for pos, kind, length, name in records(data):
+        dropped["unparsed"] += pos > last
+        last = pos + length
         reason = None
         if kind == FMT_TYPE:
             declared = data[pos + 5:pos + 9].split(b"\0")[0].decode("ascii", "replace")
@@ -102,10 +106,10 @@ def blind(data, parm_prefix="SIM_", drop_type=is_truth_type):
         elif name == "PARM" and data[pos + 11:pos + 27].startswith(parm_prefix.encode()):
             reason = "parm"
         if reason:
-            out += data[last:pos]
-            last = pos + length
             dropped[reason] = dropped.get(reason, 0) + 1
-    out += data[last:]
+        else:
+            out += data[pos:last]
+    dropped["unparsed"] += len(data) > last
     return bytes(out), dropped
 
 

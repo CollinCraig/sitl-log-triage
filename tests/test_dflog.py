@@ -1,7 +1,9 @@
 """Tests of the byte-level log tools. All inputs are SYNTHETIC (tests/synth.py)."""
+import random
 import statistics
 import struct
 
+import pytest
 from pymavlink import DFReader
 
 from tests import synth
@@ -235,3 +237,57 @@ def test_logger_statistics_do_not_show_the_removed_records():
     blinded, dropped = dflog.blind(raw)
     assert dropped["link"] == 70 and dropped["link_format"] == 1
     assert logger_cheat(blinded) == logger_cheat(dflog.blind(logger_flight())[0]) == []
+
+
+SIM_ID = synth.TYPES["SIM"][0]
+
+
+@pytest.mark.parametrize("kept", [3, 11, 22])
+def test_blind_drops_a_truth_record_cut_off_at_the_end_of_the_log(kept):
+    """A raw log usually ends inside a record. Twelve of the 40 holdout logs ended inside a SIM2 record."""
+    raw = synth.flight()
+    cut = synth.HEAD + bytes([SIM_ID]) + struct.pack("<Qfff", 110_100_000, 1.5, 2.5, 90.0)
+    blinded, dropped = dflog.blind(raw + cut[:kept])
+    assert blinded == dflog.blind(raw)[0] and dropped["unparsed"] == 1
+
+
+def test_blind_drops_truth_records_whose_declaration_is_damaged():
+    raw = bytearray(synth.flight())
+    declaration = next(p for p, kind, _l, _n in dflog.records(bytes(raw))
+                       if kind == dflog.FMT_TYPE and raw[p + 3] == SIM_ID)
+    raw[declaration + 2] ^= 0x80  # one bit: SIM records are still there but no longer declared
+    truth = synth.HEAD + bytes([SIM_ID])
+    assert bytes(raw).count(truth) > 100
+    assert truth not in dflog.blind(bytes(raw))[0]
+
+
+def damage(data, rnd):
+    """The log after one to six random bit flips, cuts, insertions, repeats and changes to its declarations."""
+    data = bytearray(data)
+    for _ in range(rnd.randint(1, 6)):
+        at, size, kind = rnd.randrange(len(data)), rnd.randint(1, 300), rnd.randrange(6)
+        if kind == 0:
+            data[at] ^= 1 << rnd.randrange(8)
+        elif kind == 1:
+            del data[at:at + size]
+        elif kind == 2:
+            data[at:at] = rnd.randbytes(size)
+        elif kind == 3:
+            source = rnd.randrange(len(data))
+            data[at:at] = data[source:source + size]
+        elif kind == 4:
+            del data[len(data) // 2 + at // 2:]
+        else:
+            data[rnd.randrange(89 * (len(synth.TYPES) + 1))] = rnd.randrange(256)
+    return bytes(data)
+
+
+def test_a_damaged_log_is_still_blinded_completely():
+    base = synth.flight(end_s=46.0, sim_parms=[(43.0, "SIM_RC_FAIL", 1.0), (45.0, "SIM_RC_FAIL", 0.0)])
+    for seed in range(150):
+        blinded, _dropped = dflog.blind(damage(base, random.Random(seed)))
+        left = list(dflog.records(blinded))
+        assert sum(length for _p, _k, length, _n in left) == len(blinded), seed  # whole declared records only
+        assert not any(dflog.is_truth_type(name) or name in dflog.LINK_TYPES for *_, name in left), seed
+        assert not any(name.startswith("SIM_") for *_, name, _v in dflog.parm_records(blinded)), seed
+        assert dflog.blind(blinded)[0] == blinded, seed
