@@ -76,7 +76,7 @@ Release 2 was designed, flown at speedup 8 and scored in one session. There was 
 
 Release 1 repeated 31/42 (class, variant, severity) cells and 18/42 exact parameter maps from pilot and dev. Release 2 repeated 0/28 exact parameter maps across all archived pilot, dev, test and test_ext splits. It reused 6/7 (class, variant) pairs on 24/28 flights. Its 25 distinct maps include one RC switch setting used on four flights.
 
-[Read the release 2 scorecard, per-class scores and exact failure cases](../results/v2-scorecard.md). Git contains the [exact input packets, labels and predictions](../published/v4/holdout/). Download the binary archive and checksum from [Release v2.0.1](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1). Release 2 uses manifest version 4. The original benchmark below used manifest version 3.
+[Read the release 2 scorecard, per-class scores and exact failure cases](../results/v2-scorecard.md). Git contains the [exact input packets, labels and predictions](../published/v4/holdout/). Download the binary archive and checksum from [Release v2.0.2](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.2). Release 2 uses manifest version 4. The original benchmark below used manifest version 3.
 
 ### Blinding fix in v2.0.1
 
@@ -96,7 +96,7 @@ The blinder also used to copy bytes that are not a whole record. A raw log usual
 
 Blinding the v2.0.0 and the v2.0.1 binaries again gives identical bytes for all 40 logs. Packets, rules predictions and scores are unchanged. The inventory and the labels list the v2.0.2 digests, and `execution.json` keeps those of v2.0.0 and v2.0.1.
 
-**The v2.0.2 archive is not published yet.** Until it is, download v2.0.1 and run each file through `triage.dflog.blind()` before you give it to a tool.
+[Release v2.0.2](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.2) publishes the re-blinded archive (SHA-256 `33423186c6151d3fd40a341e6089efdaaea48b0810f036f46a86909816b218bb`), replacing v2.0.1.
 
 ### Arm time separates clean and faulted flights
 

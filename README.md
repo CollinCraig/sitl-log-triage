@@ -37,8 +37,8 @@ and a set of frozen rules each had one pass.
   included. A detector reading only `DSF` and record lengths found 28 of 28
   faults with no false alarm. No scored system read `DSF`. The blinder now
   strips it too, and the last few bytes of a log that ends inside a record:
-  12 of the 40 logs ended inside a `SIM2` simulator truth record. The
-  re-blinded archive (v2.0.2) is not published yet.
+  12 of the 40 logs ended inside a `SIM2` simulator truth record. Release
+  v2.0.2 publishes the re-blinded archive, replacing v2.0.1.
 - **Arm time still tells clean flights from faulted ones.** The flight
   driver read extra parameters before arming when a fault was planned, so no
   clean flight arms within 0.57 s of a faulted one. The number is in the logs
@@ -118,7 +118,7 @@ byte. CI runs the same four checks on Python 3.10 to 3.12.
 
 ## Verify the binaries
 
-The 40 blinded logs are in [Release v2.0.1](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1).
+The 40 blinded logs are in [Release v2.0.2](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.2).
 Download both assets into the repository root, then:
 
 ```sh
@@ -133,8 +133,9 @@ committed predictions. The digests in Git describe the re-blinded v2.0.2
 files. A copy of the v2.0.0 or v2.0.1 archive passes too: the test blinds it
 again and compares the result with those digests.
 
-Do not give the v2.0.0 or v2.0.1 files to a tool you want to score. Run each
-one through `triage.dflog.blind()` first; that produces the v2.0.2 bytes.
+Do not give the v2.0.0 or v2.0.1 files to a tool you want to score. Use
+Release v2.0.2, or run older files through `triage.dflog.blind()` first to
+produce the v2.0.2 bytes.
 
 To rerun the rules on the binaries:
 

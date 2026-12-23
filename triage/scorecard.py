@@ -108,8 +108,8 @@ def report(split=SPLIT):
               "flight. The four examples per class and twelve clean flights limit comparisons. The experiment does "
               "not measure physical-aircraft performance or model repeatability.", "",
               "## Reproduction", "",
-              "The text packets, labels, SHA-256 inventory and predictions are in `published/v4/holdout/`. The 40 blinded binaries are [v2.0.1 release assets](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.1). "
-              "The v2.0.0 binaries also kept the MAV and UART link counters, and both versions keep the DSF logger statistics. No scored system read them; `execution.json` records the changes. The inventory lists the files with all three removed, which blinding either version again reproduces. "
+              "The text packets, labels, SHA-256 inventory and predictions are in `published/v4/holdout/`. The 40 blinded binaries are [v2.0.2 release assets](https://github.com/CollinCraig/sitl-log-triage/releases/tag/v2.0.2). "
+              "Earlier releases kept extra records (v2.0.0 kept MAV and UART link counters, and v2.0.0 and v2.0.1 kept DSF logger statistics and cut-off trailing bytes); v2.0.2 strips all of them, and `execution.json` records the changes. No scored system read them, and blinding an older archive again reproduces the v2.0.2 files. "
               "The prediction records contain per-log latency, model IDs, CLI versions and input digests. "
               "The original release audit is in `results/v1-overlap.md`. From the repository root:", "",
               "```sh", "python3 -m triage.scorecard", "python3 -m triage.v1_audit",
