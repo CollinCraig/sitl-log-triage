@@ -25,6 +25,7 @@ evaluate.evaluate, unchanged, run on copies of the labels whose window closes ea
 import argparse
 import copy
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -35,12 +36,18 @@ STRICT_POST_S = 2.0  # the strict window closes this long after the true onset
 TOOL = "constant-onset-oracle"
 
 
+def _validate_post(seconds):
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError("seconds after onset must be finite and non-negative")
+
+
 def strict_labels(labels, post_onset_s=STRICT_POST_S):
     """Copies of the labels whose scoring window is [onset - PRE_S, onset + post_onset_s].
 
     evaluate.window() ends POST_S after end_s, so end_s is moved to onset + post_onset_s - POST_S.
     The originals are not changed.
     """
+    _validate_post(post_onset_s)
     strict = copy.deepcopy(labels)
     for label in strict.values():
         for fault in label["faults"]:
@@ -182,6 +189,10 @@ def main(argv=None):
                         help="seconds after the true onset at which the strict window closes")
     parser.add_argument("--json", action="store_true", help="print the diagnostic as one JSON object")
     args = parser.parse_args(argv)
+    try:
+        _validate_post(args.strict_post)
+    except ValueError as exc:
+        parser.error(f"--strict-post: {exc}")
     labels, systems = load(args.split)
     if not labels:
         print(f"no labels in {args.split}", file=sys.stderr)

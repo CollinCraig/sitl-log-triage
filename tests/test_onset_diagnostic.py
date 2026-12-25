@@ -44,6 +44,22 @@ def spread_out():
 # ---- the strict window ----
 
 
+@pytest.mark.parametrize("value", ["-3", "nan", "inf"])
+def test_invalid_strict_window_is_rejected_before_scoring(value, capsys):
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        onset_diagnostic.diagnose({}, {}, strict_post_s=float(value))
+    with pytest.raises(SystemExit) as error:
+        onset_diagnostic.main(["--strict-post", value, "--json"])
+    output = capsys.readouterr()
+    assert error.value.code == 2 and not output.out
+    assert "--strict-post" in output.err and "finite and non-negative" in output.err
+
+
+def test_zero_strict_post_closes_at_onset():
+    strict = onset_diagnostic.strict_labels({"a": label("a", 50, 60)}, 0)
+    assert evaluate.window(strict["a"]["faults"][0], 200) == (48, 50)
+
+
 def test_strict_labels_close_the_window_after_the_onset_and_leave_the_originals_alone():
     labels = narrow_band()
     before = copy.deepcopy(labels)
